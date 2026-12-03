@@ -7,10 +7,15 @@ import subprocess
 import sys
 import time
 
-from . import binmap, cemit, ir as irmod, lift, vm as vmmod, x86
+from . import binmap, cemit, ir as irmod, lift, vm as vmmod, x86, tools
 
-GCC = r"C:\Users\Lab\Documents\toolchains\winlibs\mingw64\bin\gcc.exe"
-OBJDUMP = r"C:\Users\Lab\Documents\toolchains\winlibs\mingw64\bin\objdump.exe"
+
+def _gcc():
+    return tools.require("gcc", tools.gcc())
+
+
+def _objdump():
+    return tools.require("objdump", tools.objdump())
 
 
 def sh(*args, cwd=None, quiet=True):
@@ -21,7 +26,7 @@ def sh(*args, cwd=None, quiet=True):
 
 
 def objdump_disasm(binary):
-    return sh(OBJDUMP, "-d", "-M", "intel", "--no-show-raw-insn", binary)
+    return sh(_objdump(), "-d", "-M", "intel", "--no-show-raw-insn", binary)
 
 
 def cmd_lift(args):
@@ -51,8 +56,8 @@ def cmd_map(args):
                                                 max_strings=args.max_strings)
     except Exception:
         m, lifted, failed = binmap.build_map(
-            text, sh(OBJDUMP, "-h", binary), sh(OBJDUMP, "-t", binary),
-            sh(OBJDUMP, "-p", binary), os.path.basename(binary), raw,
+            text, sh(_objdump(), "-h", binary), sh(_objdump(), "-t", binary),
+            sh(_objdump(), "-p", binary), os.path.basename(binary), raw,
             base=args.base or 0, max_strings=args.max_strings)
     stem = os.path.splitext(os.path.basename(binary))[0]
     js = args.json or os.path.join(os.getcwd(), stem + ".map.json")
@@ -115,7 +120,7 @@ def cmd_emit(args):
     print("emitted %d functions -> %s (%d KiB)"
           % (len(mod.order), out, len(src) // 1024))
     if args.compile:
-        cc = args.cc or GCC
+        cc = args.cc or _gcc()
         t0 = time.perf_counter()
         p = subprocess.run([cc, "-c", "-O1", "-w", "-o", os.path.splitext(out)[0] + ".o", out],
                            capture_output=True, text=True)
@@ -131,7 +136,8 @@ def cmd_build(args):
     from . import build as buildmod
     args4 = [int(x, 0) for x in (args.args or [])] + [0, 0, 0, 0]
     exe, ms = buildmod.build(args.ir, args.entry, out_exe=args.output,
-                             image=args.image, args=args4[:4], keep_sources=True)
+                             image=args.image, args=args4[:4], keep_sources=True,
+                             cc=args.cc or _gcc())
     print("built %s in %.0f ms" % (exe, ms))
     if args.run:
         rc, out, err = buildmod.run_exe(exe, None, args4[:4])
@@ -174,6 +180,55 @@ def cmd_hot(args):
     except KeyboardInterrupt:
         print("stopped after %d generation(s)" % h.gen)
     return 0
+
+
+def cmd_doctor(args):
+    od, cc = tools.doctor()
+    if not od or not cc:
+        print("install GNU binutils (objdump) and gcc, or set SINTLIFT_OBJDUMP / SINTLIFT_GCC")
+        return 1
+    return 0
+
+
+def cmd_demo(args):
+    """End-to-end demo on the bundled corpus: lift -> run -> build -> execute."""
+    import tempfile
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src = os.path.join(here, "corpus", "corpus.c")
+    if not os.path.isfile(src):
+        raise SystemExit("corpus/corpus.c not found next to the package")
+    cc = _gcc()
+    work = args.workdir or tempfile.mkdtemp(prefix="sintlift-demo-")
+    os.makedirs(work, exist_ok=True)
+    obj = os.path.join(work, "corpus.o")
+    irp = os.path.join(work, "corpus.sx")
+    print("[1/4] compile corpus + lift to S-expressions")
+    subprocess.run([cc, "-O2", "-g", "-fno-asynchronous-unwind-tables",
+                    "-fno-stack-protector", "-c", src, "-o", obj], check=True)
+    cmd_lift(argparse.Namespace(binary=obj, output=irp, base=None, strict=False))
+    print("[2/4] execute lifted functions in the VM")
+    mod = irmod.load(open(irp, encoding="utf-8").read())
+    for name, argv in (("add3", [1, 2, 3]), ("crc32_step", [4294967295, 49]), ("fib", [10])):
+        m = vmmod.VM(mod)
+        m.regs["rsp"] = vmmod.STACK_TOP - 8
+        for reg, val in zip(("rcx", "rdx", "r8", "r9"), argv + [0] * 4):
+            m.set_reg(reg, val)
+        m._run(mod.func(name))
+        print("      %s(%s) = %d" % (name, ", ".join(map(str, argv)), m.regs["rax"]))
+    print("[3/4] link the IR into a runnable .exe")
+    from . import build as buildmod
+    exe, ms = buildmod.build(irp, "crc32_step", args=[4294967295, 49, 0, 0], cc=cc)
+    print("      built in %.0f ms: %s" % (ms, exe))
+    print("[4/4] run the generated executable")
+    rc, out, err = buildmod.run_exe(exe, None, [])
+    print("      " + (out or err))
+    print("demo complete; workspace: %s" % work)
+    return 0
+
+
+def cmd_app(args):
+    from . import app as appmod
+    return appmod.run_shell(args.binary, args.ir)
 
 
 def cmd_repl(args):
@@ -264,6 +319,18 @@ def main(argv=None):
     p.add_argument("--args", nargs="*", default=[])
     p.add_argument("--run", action="store_true")
     p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("doctor", help="check objdump/gcc availability")
+    p.set_defaults(func=cmd_doctor)
+
+    p = sub.add_parser("demo", help="end-to-end demo on the bundled corpus")
+    p.add_argument("--workdir")
+    p.set_defaults(func=cmd_demo)
+
+    p = sub.add_parser("app", help="interactive shell over a lifted binary")
+    p.add_argument("binary")
+    p.add_argument("--ir")
+    p.set_defaults(func=cmd_app)
 
     p = sub.add_parser("test", help="differential harness vs native gcc build")
     p.set_defaults(func=cmd_test)

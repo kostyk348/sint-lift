@@ -52,6 +52,24 @@ python tests/coverage.py    C:\Windows\System32\notepad.exe
 python tests/diff_real.py   C:\Windows\System32\notepad.exe
 ```
 
+## Работа с любым бинарником (человеком или ИИ)
+
+```
+sintlift.cmd doctor          # есть ли objdump/gcc
+sintlift.cmd demo            # самодостаточный прогон на корпусе: lift -> VM -> .exe -> запуск
+sintlift.cmd app C:\Windows\System32
+otepad.exe
+    sintlift> map                 # 386 функций, 340 импортов, 3260 рёбер вызовов
+    sintlift> ls                  # список функций по размеру
+    sintlift> run sub_140001B28 0 # исполнение поднятой функции в VM
+    sintlift> exe sub_140001B28 0 # сборка и запуск через скомпилированный C
+    sintlift> strings Error       # поиск строк
+    sintlift> hot                 # правишь IR — результат пересчитывается сам
+```
+
+Тулчейн ищется автоматически (PATH, winlibs, Strawberry, MSYS2); переопределение —
+`SINTLIFT_OBJDUMP` / `SINTLIFT_GCC`.
+
 ## Как выглядит IR
 
 ```
