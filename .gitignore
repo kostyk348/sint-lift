@@ -19,3 +19,6 @@ hotwork/
 ir/smoke*
 *.map.json
 *.map.sx
+patch_*.py
+tests/_quick.py
+tests/dbg_*.py
