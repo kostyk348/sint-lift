@@ -23,6 +23,13 @@ MAX_STEPS = 20_000_000
 WIDTH_OF = {n: (p, w, hi) for n, (p, w, hi) in x86.REGINFO.items()}
 
 
+class _JumpTo(Exception):
+    """Jump to another block of the same function (dynamic `jmp reg`)."""
+
+    def __init__(self, bid):
+        self.bid = bid
+
+
 class _TailReturn(Exception):
     """Unwinds a `jmp reg` tail call back to its caller."""
 
@@ -388,6 +395,9 @@ class VM:
                     if self.steps > self.max_steps:
                         raise StepLimit("step limit %d in %s" % (self.max_steps, fn.name))
                     self.exec_op(op, fn)
+            except _JumpTo as jump:
+                bid = jump.bid
+                continue
             except VMError as exc:
                 handler = self.handler_for(fn.addr)
                 extra = (" ; SEH frame handler 0x%x (not executed)" % handler) if handler else ""
@@ -675,6 +685,8 @@ class VM:
         elif k == "call-ind":
             target = self.rd(op[1])
             name = self.func_at(target)
+            if name is None and getattr(self, "lazy", None) is not None:
+                name = self.lazy(target)
             if name is None:
                 raise VMError("indirect call to unknown address %#x in %s"
                               % (target, fn.name))
@@ -687,7 +699,12 @@ class VM:
             self.regs["rax"] = res
         elif k == "jmp-ind":
             target = self.rd(op[1])
+            for other_bid in fn.order:
+                if getattr(fn.blocks[other_bid], "addr", None) == target:
+                    raise _JumpTo(other_bid)
             name = self.func_at(target)
+            if name is None and getattr(self, "lazy", None) is not None:
+                name = self.lazy(target)
             if name is None:
                 raise VMError("dynamic jump to unknown address %#x in %s" % (target, fn.name))
             args = [self.regs[r] for r in ("rcx", "rdx", "r8", "r9")]

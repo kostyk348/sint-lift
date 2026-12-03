@@ -201,7 +201,7 @@ def cmd_hot(args):
 
 def cmd_runapp(args):
     """Execute the binary's entry point in the VM and report how far it gets."""
-    from . import hostimports, lift as liftmod, pe as pemod, vm as vmmod
+    from . import hostimports, lift as liftmod, pe as pemod, vm as vmmod, x86 as x86mod
     pe = pemod.PE(args.binary)
     if getattr(args, "load_ir", None):
         mod = irmod.load(open(args.load_ir, encoding="utf-8").read())
@@ -256,6 +256,49 @@ def cmd_runapp(args):
             return res
 
         vm.call = traced
+
+    if not getattr(args, "load_ir", None) and text:
+        import bisect as _bisect
+        addrs = [i.addr for i in insns]
+        code = [sec for sec in pe.sections
+                if sec["vsize"] and (sec.get("exec") or sec.get("flags", 0) & 0x20000000
+                                     or sec.get("name") == ".text")]
+        if not code:
+            code = pe.sections
+        base = pe.image_base
+        lo_code = min(base + sec["addr"] for sec in code)
+        hi_code = max(base + sec["addr"] + sec["vsize"] for sec in code)
+
+        def lazy_lift(target):
+            """Lift a function on demand (code reachable only by indirect jump)."""
+            import os as _os
+            if _os.environ.get("SINTLIFT_DEBUG_LAZY"):
+                print("[lazy] target=%#x range=%#x..%#x" % (target, lo_code, hi_code))
+            if not (lo_code <= target <= hi_code + 0x1000):
+                return None
+            i = _bisect.bisect_left(addrs, target)
+            if i >= len(insns) or insns[i].addr != target:
+                return None
+            window = []
+            for ins in insns[i:i + 600]:
+                window.append(ins)
+                if x86mod.insn_kind(ins) == "ret":
+                    break
+            try:
+                fn = liftmod.lift_function("sub_%X" % target, window, {"pe": pe})
+            except Exception as exc:
+                import os as _os2
+                if _os2.environ.get("SINTLIFT_DEBUG_LAZY"):
+                    print("[lazy] lift failed: %s: %s" % (type(exc).__name__, str(exc)[:120]))
+                return None
+            text_fn = liftmod.module_ir([fn], source="lazy", image_base=pe.image_base)
+            temp = irmod.load(text_fn)
+            mod.funcs[fn.name] = temp.funcs[fn.name]
+            if _os.environ.get("SINTLIFT_DEBUG_LAZY"):
+                print("[lazy] lifted %s -> IR" % fn.name)
+            return fn.name
+
+        vm.lazy = lazy_lift
 
     vm.regs["rsp"] = vmmod.STACK_TOP - 8
     vm.regs["rcx"] = pe.image_base      # hInstance placeholder

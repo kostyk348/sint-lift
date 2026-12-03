@@ -647,7 +647,7 @@ def func_ir(fn):
            % (fn.name, fn.addr, " ".join(fn.params),
               " ".join('"%s"' % c for c in fn.calls))]
     for b in fn.blocks:
-        out.append("  (:bb b%d" % b.bid)
+        out.append("  (:bb b%d :at 0x%x" % (b.bid, getattr(b, "addr", 0)))
         for op in b.ops:
             if isinstance(op[0], str) and op[0].lstrip(":") in ("ret", "jmp", "jcc"):
                 continue

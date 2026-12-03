@@ -78,12 +78,26 @@ class Win32Portable:
                   "coinitializeex", "couninitialize"):
             return 0
         if fn == "initoncebegininitialize":
+            key = args[0]
+            state = getattr(self, "_init_once", None)
+            if state is None:
+                state = self._init_once = {}
+            done, ctx = state.get(key, (False, 0))
+            pending = 0 if done else 1
             if args[2]:
-                hi.gwrite(vm, args[2], b"\x00\x00\x00\x00")      # pending = FALSE
+                hi.gwrite(vm, args[2], pending.to_bytes(4, "little"))
             if args[3]:
-                hi.gwrite(vm, args[3], b"\x00" * 8)                # context = NULL
+                hi.gwrite(vm, args[3], ctx.to_bytes(8, "little") if done else bytes(8))
             return 1
-        if fn in ("initoncecomplete", "initoncereinitialize"):
+        if fn == "initoncecomplete":
+            state = getattr(self, "_init_once", None)
+            if state is None:
+                state = self._init_once = {}
+            if args[2]:
+                ctx = int.from_bytes(hi.gread(vm, args[2], 8), "little")
+                state[args[0]] = (True, ctx)
+            return 1
+        if fn in ("initoncerinitialize", "initonceexecuteonce"):
             return 1
         if fn in ("cocreateinstance", "cocreateinstanceex", "cogetclassobject",
                   "cocreatefreezethreaded", "cogetobject"):

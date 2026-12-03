@@ -14,7 +14,7 @@ class IRError(Exception):
 
 
 class IRBlock:
-    __slots__ = ("bid", "ops", "term", "target", "fthrough", "cond", "reg", "cases")
+    __slots__ = ("bid", "ops", "term", "target", "fthrough", "cond", "reg", "cases", "addr")
 
     def __init__(self, bid):
         self.bid = bid
@@ -80,6 +80,9 @@ def load(src):
             if isinstance(child, list) and child and child[0] == ":bb":
                 blk = IRBlock(child[1])
                 body = child[2:]
+                if len(body) >= 2 and body[0] == ":at":
+                    blk.addr = int(body[1], 0) if isinstance(body[1], str) else body[1]
+                    body = body[2:]
                 for op in body:
                     if not isinstance(op, list) or not op:
                         raise IRError("bad op in %s/%s: %r" % (fn.name, blk.bid, op))
