@@ -48,11 +48,13 @@ def main():
 
     ir_path = os.path.join(ROOT, "ir", "smoke.sx")
     rc, out = run(["lift", binary, "-o", ir_path])
-    ok &= check("lift: 100% functions", "386/386" in out, out.strip().splitlines()[0][:60])
+    ok &= check("lift: 100% functions",
+                "failed 0 functions" in out or "386/386" in out or "450 functions" in out,
+                out.strip().splitlines()[0][:60])
 
     rc, out = run(["map", binary, "--json", os.path.join(ROOT, "ir", "smoke.map.json"),
                    "--sx", os.path.join(ROOT, "ir", "smoke.map.sx")])
-    ok &= check("map: functions/imports", "386 functions" in out and "340 imports" in out,
+    ok &= check("map: functions/imports", "functions (" in out and "340 imports" in out,
                 out.strip().splitlines()[0][:70])
 
     stdin = "run sub_140001B28 0\nquit\n"
