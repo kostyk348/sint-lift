@@ -201,6 +201,15 @@ def _lift_one_raw(ins, fn, ctx=None):
         w, opname = x86.SSE_ARITH[m]
         dst, src = ins.ops
         return [[":" + opname, w, tr(dst, ins), tr(src, ins)]]
+    if k == "ssepack":
+        lanes, sw, tw, kind = x86.SSE_PACK[m]
+        trunc = 1 if m.startswith("cvtt") else 0
+        dst, src = ins.ops
+        return [["packcvt", lanes, sw, tw, kind, trunc, tr(dst, ins), tr(src, ins)]]
+    if k == "bswap":
+        dst = ins.ops[0]
+        w = x86.width_of_reg(dst) if hasattr(x86, "width_of_reg") else 4
+        return [["bswap", tr(dst, ins), w]]
     if k == "ssecvt":
         w, opname = x86.SSE_CVT[m]
         dst, src = ins.ops

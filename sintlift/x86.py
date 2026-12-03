@@ -354,6 +354,11 @@ SSE_CVT = {"cvtsi2ss": (4, "si2f"), "cvtsi2sd": (8, "si2f"),
            "cvtss2si": (4, "f2si"), "cvtsd2si": (8, "f2si"),
            "cvtss2sd": (4, "f2f64"), "cvtsd2ss": (8, "f2f32")}
 SSE_CMP = {"ucomiss": 4, "comiss": 4, "ucomisd": 8, "comisd": 8}
+# packed conversions: (source lane count, source lane width, target lane width, truncate)
+SSE_PACK = {"cvtdq2pd": (2, 4, 8, "i"), "cvtdq2ps": (4, 4, 4, "i"),
+            "cvtps2pd": (2, 4, 8, "f"), "cvttpd2dq": (2, 8, 4, "f"),
+            "cvtpd2dq": (2, 8, 4, "f"), "cvttps2dq": (4, 4, 4, "f"),
+            "cvtps2dq": (4, 4, 4, "f")}
 SSE_BIT = {"andps": "and128", "andpd": "and128", "orps": "or128",
            "orpd": "or128", "xorpd": "xor128"}
 X87_MEM = {"fld": "fld", "fstp": "fstp", "fst": "fst", "fild": "fild",
@@ -397,6 +402,10 @@ def insn_kind(insn):
         return "ssearith"
     if m in SSE_CVT:
         return "ssecvt"
+    if m in SSE_PACK:
+        return "ssepack"
+    if m == "bswap":
+        return "bswap"
     if m in SSE_CMP:
         return "ssecmp"
     if m in SSE_BIT:

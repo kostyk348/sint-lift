@@ -730,6 +730,39 @@ class VM:
             dst, src = op[2], op[3]
             f = self.xmm_f(src, w)
             self.wr(dst, int(f) & ((1 << (8 * self.width_of(dst))) - 1))
+        elif k == "bswap":
+            dst, w = op[1], op[2]
+            v = self.rd(dst, w)
+            if w == 8:
+                v = int.from_bytes(v.to_bytes(8, "little"), "big")
+            else:
+                v = int.from_bytes((v & 0xFFFFFFFF).to_bytes(4, "little"), "big")
+            self.wr(dst, v, w)
+        elif k == "packcvt":
+            lanes, sw, tw, skind, trunc, dst, src = op[1:8]
+            raw = self.rd(src, lanes * sw)
+            out = 0
+            for i in range(lanes):
+                chunk = (raw >> (8 * sw * i)) & ((1 << (8 * sw)) - 1)
+                if skind == "i":
+                    val = struct.unpack("<i", chunk.to_bytes(4, "little"))[0]
+                elif sw == 4:
+                    val = struct.unpack("<f", chunk.to_bytes(4, "little"))[0]
+                else:
+                    val = struct.unpack("<d", chunk.to_bytes(8, "little"))[0]
+                if tw == 8:
+                    if skind == "f" and sw == 8:
+                        conv = val
+                    else:
+                        conv = float(val)
+                    out |= struct.unpack("<Q", struct.pack("<d", conv))[0] << (64 * i)
+                else:
+                    if skind == "i":
+                        out |= struct.unpack("<I", struct.pack("<f", float(val)))[0] << (32 * i)
+                    else:
+                        iv = int(val) if trunc else int(round(val))
+                        out |= (iv & 0xFFFFFFFF) << (32 * i)
+            self.regs[dst[1:]] = out & M128
         elif k in ("f2f64", "f2f32"):
             dst, src = op[2], op[3]
             f = self.xmm_f(src, 4 if k == "f2f64" else 8)

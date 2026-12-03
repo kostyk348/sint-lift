@@ -48,6 +48,32 @@ static inline void sl_teb_init(void) {
   memcpy(MEM + sl_off(0x8060), &peb, 8);
 }
 
+static inline unsigned __int128 sl_packcvt_2_4_8_i(uint64_t s) {
+  int32_t a[2]; memcpy(a, &s, 8);
+  double d[2] = {(double)a[0], (double)a[1]};
+  unsigned __int128 v = 0; memcpy(&v, d, 16); return v;
+}
+static inline unsigned __int128 sl_packcvt_2_4_8_f(uint64_t s) {
+  float f[2]; memcpy(f, &s, 8);
+  double d[2] = {(double)f[0], (double)f[1]};
+  unsigned __int128 v = 0; memcpy(&v, d, 16); return v;
+}
+static inline unsigned __int128 sl_packcvt_4_4_4_i(unsigned __int128 s) {
+  int32_t a[4]; memcpy(a, &s, 16);
+  float f[4] = {(float)a[0], (float)a[1], (float)a[2], (float)a[3]};
+  unsigned __int128 v = 0; memcpy(&v, f, 16); return v;
+}
+static inline unsigned __int128 sl_packcvt_2_8_4_f(unsigned __int128 s) {
+  double d[2]; memcpy(d, &s, 16);
+  int32_t a[2] = {(int32_t)d[0], (int32_t)d[1]};
+  unsigned __int128 v = 0; memcpy(&v, a, 8); return v;
+}
+static inline unsigned __int128 sl_packcvt_4_4_4_f(unsigned __int128 s) {
+  float f[4]; memcpy(f, &s, 16);
+  int32_t a[4] = {(int32_t)f[0], (int32_t)f[1], (int32_t)f[2], (int32_t)f[3]};
+  unsigned __int128 v = 0; memcpy(&v, a, 16); return v;
+}
+
 static inline uint64_t msk(unsigned w) {
   return w == 8 ? ~0ull : (w == 4 ? 0xFFFFFFFFull : (w == 2 ? 0xFFFFull : 0xFFull));
 }
@@ -422,6 +448,19 @@ def emit_op(op, ind="  "):
         f = ("f32_of(%s)" % rd(src, 16)) if (isinstance(src, str) and src.startswith(":xmm")) \
             else ("ldf%d(%s)" % (w * 8, addr_expr(src)))
         return ["%s%s" % (ind, wr(dst, "(uint64_t)(int64_t)(%s)" % f, width_of(dst)))]
+    if k == "bswap":
+        dst, w = op[1], op[2]
+        t = "uint64_t" if w == 8 else "uint32_t"
+        return ["%s = (uint64_t)__builtin_bswap%s((%s)%s);" % (dst[1:], "64" if w == 8 else "32", t, dst[1:])]
+    if k == "packcvt":
+        lanes, sw, tw, skind, trunc, dst, src = op[1:8]
+        kind = "i" if skind == "i" else "f"
+        helper = "sl_packcvt_%d_%d_%d_%s" % (lanes, sw, tw, kind)
+        if isinstance(src, str):
+            arg = src[1:]
+        else:
+            arg = "ldm(%s, %d)" % (addr_expr(src), lanes * sw)
+        return ["%s = %s(%s);" % (dst[1:], helper, arg)]
     if k in ("f2f64", "f2f32"):
         dst, src = op[2], op[3]
         w = 4 if k == "f2f64" else 8
