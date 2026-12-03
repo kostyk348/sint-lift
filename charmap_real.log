@@ -1,0 +1,7 @@
+IAT bound: 293 imports
+entry:  sub_140002200 (0x140002200)
+ran:    2384 steps, 180 calls, 11.6 ms -> returned
+first calls: KERNEL32.dll!HeapSetInformation -> KERNEL32.dll!RegisterApplicationRestart -> sub_14001023C -> sub_14000E0A8 -> sub_140006B68 -> sub_140006B90
+host imports hit: 52 call(s), 16 distinct
+  acquiresrwlockexclusive, coinitializeex, couninitialize, createthreadpooltimer, getlasterror, heapsetinformation, initoncebegininitialize, loadcursorw
+IR written to charmap.sx

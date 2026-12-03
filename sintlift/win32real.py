@@ -295,6 +295,22 @@ class Win32Real:
         if fn in ("postmessagea", "postmessagew"):
             return int(user32.PostMessageW(args[0], args[1], args[2], args[3]))
         if fn in ("translatemessage",):
-            msg = wintypes.MSG()
-            return int(user32.TranslateMessage(ctypes.byref(msg)))
+            return 1
+        if fn in ("cocreateinstance", "cocreateinstanceex", "cogetclassobject"):
+            # a host COM object cannot be called from the guest: fail activation
+            # so the application takes its fallback path
+            return 0x80004005
+        if fn in ("coinitializeex", "couninitialize", "couninitializeex"):
+            return 0
+        if fn in ("regopenkeyexw", "regopenkeyexa", "regcreatekeyexw", "regcreatekeyexa"):
+            if fn.endswith("w"):
+                if len(args) > 7 and args[7]:
+                    hi.gwrite(vm, args[7], (0x80000001).to_bytes(8, "little"))
+            elif len(args) > 4 and args[4]:
+                hi.gwrite(vm, args[4], (0x80000001).to_bytes(8, "little"))
+            return 0
+        if fn in ("regqueryvalueexw", "regqueryvalueexa"):
+            return 2                    # ERROR_FILE_NOT_FOUND -> defaults
+        if fn in ("regsetvalueexw", "regsetvalueexa", "regclosekey"):
+            return 0
         return None
