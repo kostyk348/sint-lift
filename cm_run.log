@@ -1,0 +1,12 @@
+IAT bound: 293 imports
+entry:  sub_140002200 (0x140002200)
+ran:    2502 steps, 195 calls, 59.7 ms -> returned
+first calls: KERNEL32.dll!HeapSetInformation -> KERNEL32.dll!RegisterApplicationRestart -> sub_14001023C -> sub_14000E0A8 -> sub_140006B68 -> sub_140006B90
+host imports hit: 56 call(s), 20 distinct
+  _o__register_onexit_function, acquiresrwlockexclusive, coinitializeex, couninitialize, createthreadpooltimer, eventregister, eventsetinformation, getlasterror
+win32 backend events:
+  RegisterClass(CharGridWClass) atom=0xc2f5 wndproc=0x140013d30 err=0
+  InitOnce begin 0x14004c540 -> pending=1
+  InitOnce begin 0x14004c540 -> pending=0
+  InitOnce begin 0x14004c540 -> pending=0
+IR written to charmap.sx

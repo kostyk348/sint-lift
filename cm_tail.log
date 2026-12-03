@@ -1,0 +1,32 @@
+stop: dynamic jump to unknown address 0x14000a870 in sub_1400202B0 [sub_1400202B0 block b0] ; SEH frame handler 0x140010abc (n
+total calls: 75
+      sub_14000E0A8              -> sub_140006B68                ret=0x0
+        sub_14000E518              -> sub_140010A94                ret=0x0
+      sub_14000E0A8              -> sub_14000E518                ret=0x1ffce8
+      sub_14000E0A8              -> AcquireSRWLockExclusive      ret=0x0
+        sub_140006030              -> ReleaseSRWLockExclusive      ret=0x0
+      sub_14000E0A8              -> sub_140006030                ret=0x0
+    sub_14001023C              -> sub_14000E0A8                ret=0x1ffd18
+      sub_1400103F8              -> sub_140010E9C                ret=0x0
+          sub_140010D24              -> sub_140010C34                ret=0x21
+        sub_14001049C              -> sub_140010D24                ret=0x1ffc40
+          sub_14000DC9C              -> AcquireSRWLockExclusive      ret=0x0
+            sub_140006030              -> ReleaseSRWLockExclusive      ret=0x0
+          sub_14000DC9C              -> sub_140006030                ret=0x0
+        sub_14001049C              -> sub_14000DC9C                ret=0x0
+      sub_1400103F8              -> sub_14001049C                ret=0x1
+    sub_14001023C              -> sub_1400103F8                ret=0x0
+  sub_14001EC70              -> sub_14001023C                ret=0x0
+      sub_140003078              -> memset                       ret=0x1ffed0
+    sub_140011EDC              -> sub_140003078                ret=0x1ffed0
+        sub_14001876C              -> sub_140006030                ret=0x1ffc68
+      sub_14001B398              -> sub_14001876C                ret=0x1ffc98
+            sub_14001E590              -> InitOnceBeginInitialize      ret=0x1
+                sub_140002FDC              -> _o__register_onexit_function ret=0x0
+                sub_14000249C              -> sub_140002FDC                ret=0x0
+              sub_1400024DC              -> sub_14000249C                ret=0x40011e80
+            sub_14001E590              -> sub_1400024DC                ret=0x0
+                sub_140001970              -> EventRegister                ret=0x0
+                sub_140001970              -> EventSetInformation          ret=0x0
+                sub_140001970              -> sub_140002230                ret=0x0
+              sub_140013444              -> sub_140001970                ret=0x0

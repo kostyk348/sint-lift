@@ -296,6 +296,27 @@ class Win32Real:
             return int(user32.PostMessageW(args[0], args[1], args[2], args[3]))
         if fn in ("translatemessage",):
             return 1
+        if fn == "initoncebegininitialize":
+            state = getattr(self, "_init_once", None)
+            if state is None:
+                state = self._init_once = {}
+            done, ctx = state.get(args[0], (False, 0))
+            if args[2]:
+                hi.gwrite(vm, args[2], (0 if done else 1).to_bytes(4, "little"))
+            if args[3]:
+                hi.gwrite(vm, args[3], ctx.to_bytes(8, "little") if done else bytes(8))
+            self._note("InitOnce begin %#x -> pending=%s" % (args[0], 0 if done else 1))
+            return 1
+        if fn == "initoncecomplete":
+            state = getattr(self, "_init_once", None)
+            if state is None:
+                state = self._init_once = {}
+            if args[2]:
+                ctx = int.from_bytes(hi.gread(vm, args[2], 8), "little")
+                state[args[0]] = (True, ctx)
+            return 1
+        if fn in ("initonceexecuteonce", "initoncerinitialize"):
+            return 1
         if fn in ("cocreateinstance", "cocreateinstanceex", "cogetclassobject"):
             # a host COM object cannot be called from the guest: fail activation
             # so the application takes its fallback path

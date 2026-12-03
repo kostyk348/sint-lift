@@ -362,6 +362,10 @@ def cmd_runapp(args):
         print("  " + ", ".join(sorted(vm.host.calls)[:8]))
     if vm.unknown_calls:
         print("unresolved imports: %s" % sorted(set(vm.unknown_calls))[:6])
+    if backend == "real" and getattr(host, "win32", None) is not None:
+        print("win32 backend events:")
+        for line in host.win32.log[-12:]:
+            print("  " + line)
     pump_s = float(getattr(args, "pump", 0) or 0)
     if pump_s and backend == "real" and getattr(host, "win32", None) and host.win32.hwnds:
         import ctypes
