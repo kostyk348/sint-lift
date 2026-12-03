@@ -1,0 +1,232 @@
+"""Portable Win32 layer for lifted Windows binaries.
+
+The lifted IR calls imports by name; this module answers them with *portable*
+semantics instead of touching the real OS window system.  That is what makes
+the lifted program runnable anywhere: the runtime is a replaceable backend,
+and the lifted code keeps calling the same names.
+
+Design:
+
+* no real HWND - a fake handle identifies the single emulated window;
+* the application's own WndProc (a lifted function) is called back through the
+  VM address dispatcher, so the program's real UI code runs;
+* a message pump produces WM_CREATE / WM_SIZE / WM_PAINT and finally WM_QUIT,
+  so a normal message loop terminates instead of spinning.
+"""
+
+import struct
+
+WM_CREATE = 0x0001
+WM_DESTROY = 0x0002
+WM_SIZE = 0x0005
+WM_PAINT = 0x000F
+WM_CLOSE = 0x0010
+WM_QUIT = 0x0012
+WM_NOTIFY = 0x004E
+WM_COMMAND = 0x0111
+
+FAKE_HWND = 0x00010001
+FAKE_HINSTANCE = 0x00400000
+FAKE_HDC = 0x00020002
+FAKE_HMENU = 0x00030003
+
+MSG_FMT = "<QIIQQiiI"          # hwnd, msg, pad, wParam, lParam, pt.x, pt.y, time
+MSG_SIZE = struct.calcsize(MSG_FMT)
+
+
+class Win32Portable:
+    def __init__(self, verbose=False):
+        self.verbose = verbose
+        self.wndproc = 0
+        self.hwnd = 0
+        self.queue = []
+        self.sent = 0
+        self.quit = False
+        self.class_name = b""
+        self.window_text = b"sint-lift window"
+        self.client = (800, 600)
+        self.log = []
+
+    # ---- helpers -------------------------------------------------------
+    def _note(self, what):
+        if len(self.log) < 200:
+            self.log.append(what)
+
+    def _post(self, msg, wp=0, lp=0):
+        self.queue.append((msg, wp, lp))
+
+    def _ensure_window(self):
+        if not self.hwnd:
+            self.hwnd = FAKE_HWND
+            self._post(WM_CREATE)
+            self._post(WM_SIZE, 0, (self.client[1] << 16) | self.client[0])
+            self._post(WM_PAINT)
+        return self.hwnd
+
+    # ---- dispatch ------------------------------------------------------
+    def handle(self, fn, hi, vm, args):
+        """Return an int result, or None if this name is not ours."""
+        if fn in ("registerwindowmessagew", "registerwindowmessagea"):
+            return 0xC001
+        if fn in ("getcommandlinew", "getcommandlinea"):
+            if not hasattr(self, "_cmdline"):
+                text = "notepad.exe".encode("utf-16-le")
+                self._cmdline = hi.g_alloc(len(text) + 2)
+                hi.gwrite(vm, self._cmdline, text)
+            return self._cmdline
+        if fn in ("eventregister", "eventsetinformation", "etweventwrite",
+                  "coinitializeex", "couninitialize", "cocreateinstance"):
+            return 0
+        if fn in ("heapsetinformation", "setprocessdpiaware", "setthreaddpiawarenesscontext",
+                  "setprocessdpiawarenesscontext", "getstartupinfo"):
+            return 1
+        if fn in ("getmodulehandlew", "getmodulehandlea"):
+            pe = getattr(vm, "pe", None)
+            return pe.image_base if pe is not None else FAKE_HINSTANCE
+        if fn in ("initcommoncontrolsex", "initcommoncontrols", "inittaskdialog",
+                  "registerclassw", "getuserdefaultuilanguage", "getsystemdefaultuilanguage",
+                  "setthreaduilanguage", "getsystemdefaultlangid", "getuserdefaultlangid"):
+            return 1
+        if fn in ("getmodulefilenamew", "getmodulefilenamea"):
+            return 0
+        if fn in ("registerclassexw", "registerclassexa"):
+            self._register_class(hi, vm, args)
+            return 1
+        if fn == "registerclassw":
+            return 1
+        if fn in ("createwindowexw", "createwindowexa", "createwindoww"):
+            return self._ensure_window()
+        if fn in ("getmessagew", "getmessagea"):
+            return self._get_message(hi, vm, args)
+        if fn in ("peekmessagew", "peekmessagea"):
+            return self._peek_message(hi, vm, args)
+        if fn in ("dispatchmessagew", "dispatchmessagea"):
+            return self._dispatch(hi, vm, args)
+        if fn in ("translatemessage", "updatelayeredwindow"):
+            return 1
+        if fn in ("defwindowprocw", "defwindowproca"):
+            return 0
+        if fn in ("postquitmessage", "postmessagew", "sendmessagew", "sendmessagea"):
+            if fn == "postquitmessage":
+                self.quit = True
+            return 1
+        if fn == "destroywindow":
+            self.hwnd = 0
+            return 1
+        if fn == "showwindow":
+            return 0
+        if fn == "updatewindow":
+            self._post(WM_PAINT)
+            return 1
+        if fn in ("getdc", "getwindowdc", "begindrain", "beginpaint"):
+            return FAKE_HDC
+        if fn in ("releasedc", "endpaint", "enddrain"):
+            return 1
+        if fn == "getclientrect":
+            self._write_rect(hi, vm, args[1], 0, 0, self.client[0], self.client[1])
+            return 1
+        if fn == "getwindowrect":
+            self._write_rect(hi, vm, args[1], 100, 100, 100 + self.client[0], 100 + self.client[1])
+            return 1
+        if fn in ("getstockobject", "loadcursorw", "loadiconw", "loadcursora"):
+            return 0x00040004
+        if fn in ("getsystemmetrics",):
+            return 96 if args[0] in (4, 5) else 0
+        if fn in ("setwindowlongptrw", "setwindowlongw", "setwindowpos"):
+            return 0
+        if fn in ("getwindowlongptrw", "getwindowlongw"):
+            return 0
+        if fn in ("setwindowtextw", "setwindowtexta"):
+            self._note("SetWindowText")
+            return 1
+        if fn in ("menu", "getmenu", "setmenu", "createmenu", "appendmenuw", "insertmenuw"):
+            return FAKE_HMENU
+        if fn in ("checkmenuradiobutton", "checkmenuitem", "enablemenuitem", "deletemenu"):
+            return 1
+        if fn == "messageboxw":
+            self._note("MessageBox: " + str(hi.gread(vm, args[1], 64).decode("utf-16-le", "replace")
+                                            if args[1] else ""))
+            return 1
+        if fn in ("iswindowvisible", "iswindow", "iswindowenabled"):
+            return 1
+        if fn in ("invalidaterect", "invalidate", "redrawwindow"):
+            return 1
+        if fn in ("gettickcount",):
+            return 1000
+        if fn in ("gettickcount64", "getcurrenttime", "getmessagepos"):
+            return 1000
+        if fn in ("findwindoww", "findwindowa", "getforegroundwindow", "getactivewindow"):
+            return self.hwnd or FAKE_HWND
+        if fn in ("setforegroundwindow", "setfocus", "setactivewindow", "bringwindowtotop"):
+            return 1
+        if fn in ("getfocus",):
+            return 0
+        if fn in ("enddialog",):
+            return 0
+        if fn in ("iswindowunicode",):
+            return 0
+        return None
+
+    # ---- pieces --------------------------------------------------------
+    def _register_class(self, hi, vm, args):
+        if not args:
+            return 1
+        ptr = args[0]
+        try:
+            wndproc = struct.unpack_from("<Q", hi.gread(vm, ptr + 8, 8), 0)[0]
+        except Exception:
+            wndproc = 0
+        self.wndproc = wndproc
+        self._note("RegisterClassEx: wndproc=%#x" % wndproc)
+        return 1
+
+    def _write_rect(self, hi, vm, addr, left, top, right, bottom):
+        if addr:
+            hi.gwrite(vm, addr, struct.pack("<iiii", left, top, right, bottom))
+
+    def _fill_msg(self, hi, vm, addr, msg, wp, lp):
+        if addr:
+            hi.gwrite(vm, addr, struct.pack(MSG_FMT, self.hwnd or 0, msg, 0, wp, lp,
+                                            10, 10, 1000))
+
+    def _next_message(self):
+        if self.quit:
+            return None
+        if self.queue:
+            return self.queue.pop(0)
+        # keep the app alive for a bounded number of paints, then quit
+        if self.sent < 3:
+            self.sent += 1
+            return (WM_PAINT, 0, 0)
+        self.quit = True
+        return None
+
+    def _get_message(self, hi, vm, args):
+        nxt = self._next_message()
+        if nxt is None:
+            return 0                      # WM_QUIT: the loop exits
+        msg, wp, lp = nxt
+        self._fill_msg(hi, vm, args[0], msg, wp, lp)
+        self._note("GetMessage %#x" % msg)
+        return 1
+
+    def _peek_message(self, hi, vm, args):
+        nxt = self._next_message()
+        if nxt is None:
+            return 0
+        msg, wp, lp = nxt
+        self._fill_msg(hi, vm, args[0], msg, wp, lp)
+        return 1
+
+    def _dispatch(self, hi, vm, args):
+        ptr = args[0]
+        if not ptr or not self.wndproc:
+            return 0
+        raw = hi.gread(vm, ptr, MSG_SIZE)
+        hwnd, msg, _pad, wp, lp, _x, _y, _t = struct.unpack(MSG_FMT, raw)
+        name = vm.func_at(self.wndproc)
+        self._note("Dispatch %s msg=%#x" % (name, msg))
+        if name is None:
+            return 0
+        vm.call(name, [hwnd, msg, wp, lp])
+        return 0

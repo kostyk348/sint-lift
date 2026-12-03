@@ -26,7 +26,12 @@ STACK_TOP = 0x200000
 
 
 class HostImports:
-    def __init__(self, verbose=False):
+    def __init__(self, verbose=False, portable=True):
+        self.portable = portable
+        self.win32 = None
+        if portable:
+            from .win32 import Win32Portable
+            self.win32 = Win32Portable(verbose=verbose)
         self.calls = {}
         self.missing = {}
         self.verbose = verbose
@@ -58,6 +63,10 @@ class HostImports:
     def call(self, name, args, vm):
         func = name.split("!")[-1].lower()
         self.calls[func] = self.calls.get(func, 0) + 1
+        if self.win32 is not None:
+            res = self.win32.handle(func, self, vm, args)
+            if res is not None:
+                return res
         g = GUEST.get(func)
         if g is not None:
             return g(self, vm, args) & 0xFFFFFFFFFFFFFFFF

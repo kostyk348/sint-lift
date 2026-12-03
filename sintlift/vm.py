@@ -23,6 +23,13 @@ MAX_STEPS = 20_000_000
 WIDTH_OF = {n: (p, w, hi) for n, (p, w, hi) in x86.REGINFO.items()}
 
 
+class _TailReturn(Exception):
+    """Unwinds a `jmp reg` tail call back to its caller."""
+
+    def __init__(self, value):
+        self.value = value
+
+
 class VMError(Exception):
     pass
 
@@ -356,11 +363,14 @@ class VM:
         fn = self.mod.funcs[name]
         for reg, val in zip(("rcx", "rdx", "r8", "r9"), args):
             self.set_reg(reg, val)
-        self.regs["rsp"] = STACK_TOP - 8      # as if the return address was pushed
-        self.regs["rbp"] = 0
+        # the callee's frame starts one slot below the caller's stack pointer,
+        # exactly as a real `call` would push a return address
+        self.regs["rsp"] = (self.regs.get("rsp", STACK_TOP) - 8)
         self.depth += 1
         try:
             self._run(fn)
+        except _TailReturn as tail:
+            return tail.value
         finally:
             self.depth -= 1
         return self.regs["rax"]
@@ -675,6 +685,15 @@ class VM:
             res = self.call(name, args)
             self.regs.update(keep)
             self.regs["rax"] = res
+        elif k == "jmp-ind":
+            target = self.rd(op[1])
+            name = self.func_at(target)
+            if name is None:
+                raise VMError("dynamic jump to unknown address %#x in %s" % (target, fn.name))
+            args = [self.regs[r] for r in ("rcx", "rdx", "r8", "r9")]
+            res = self.call(name, args)
+            self.regs["rax"] = res
+            raise _TailReturn(res)
         elif k == "trap":
             raise VMError("int/trap executed in %s" % fn.name)
         elif k in ("fadd", "fsub", "fmul", "fdiv", "fmin", "fmax", "fsqrt"):
