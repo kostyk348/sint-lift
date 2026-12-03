@@ -55,7 +55,7 @@ class HotModule:
         dpath = os.path.join(self.workdir, "gen_%03d.dll" % self.gen)
         with open(cpath, "w", encoding="utf-8") as f:
             f.write(csrc)
-        p = subprocess.run([self.gcc, "-O2", "-shared", "-Wall", "-Wextra",
+        p = subprocess.run([self.gcc, "-O2", "-shared", "-static", "-static-libgcc", "-Wall", "-Wextra",
                             "-Wno-unused-parameter", "-Wno-unused-variable",
                             "-Wno-unused-but-set-variable",
                             "-o", dpath, cpath],
