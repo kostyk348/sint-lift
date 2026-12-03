@@ -75,7 +75,34 @@ class Win32Portable:
                 hi.gwrite(vm, self._cmdline, text)
             return self._cmdline
         if fn in ("eventregister", "eventsetinformation", "etweventwrite",
-                  "coinitializeex", "couninitialize", "cocreateinstance"):
+                  "coinitializeex", "couninitialize"):
+            return 0
+        if fn == "initoncebegininitialize":
+            if args[2]:
+                hi.gwrite(vm, args[2], b"\x00\x00\x00\x00")      # pending = FALSE
+            if args[3]:
+                hi.gwrite(vm, args[3], b"\x00" * 8)                # context = NULL
+            return 1
+        if fn in ("initoncecomplete", "initoncereinitialize"):
+            return 1
+        if fn in ("cocreateinstance", "cocreateinstanceex", "cogetclassobject",
+                  "cocreatefreezethreaded", "cogetobject"):
+            if args[3]:
+                hi.gwrite(vm, args[3], (0x70000000).to_bytes(8, "little"))
+            return 0
+        if fn in ("regcreatekeyexw", "regopenkeyexw", "regopenkeyw", "regcreatekeyw"):
+            if fn.endswith("exw") and len(args) > 7 and args[7]:
+                hi.gwrite(vm, args[7], (0x80000001).to_bytes(8, "little"))
+            elif len(args) > 4 and args[4]:
+                hi.gwrite(vm, args[4], (0x80000001).to_bytes(8, "little"))
+            return 0
+        if fn in ("regqueryvalueexw", "regqueryvaluew"):
+            if len(args) > 4 and args[4]:
+                hi.gwrite(vm, args[4], b"\x00\x00\x00\x00")        # type
+            if len(args) > 5 and args[5]:
+                hi.gwrite(vm, args[5], b"\x00\x00\x00\x00")        # size = 0
+            return 2        # ERROR_FILE_NOT_FOUND -> the app uses defaults
+        if fn in ("regsetvalueexw", "regclosekey", "regflushkey", "regdeletevaluew"):
             return 0
         if fn in ("heapsetinformation", "setprocessdpiaware", "setthreaddpiawarenesscontext",
                   "setprocessdpiawarenesscontext", "getstartupinfo"):
