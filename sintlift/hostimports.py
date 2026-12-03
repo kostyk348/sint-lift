@@ -243,7 +243,24 @@ GUEST = {
     "_malloc_base": _malloc, "operator new": _malloc,
 }
 
+def _c_specific_handler(hi, vm, args):
+    return 1            # EXCEPTION_CONTINUE_SEARCH
+
+
+def _raise_exception(hi, vm, args):
+    return 0
+
+
+def _rtl_unwind(hi, vm, args):
+    return 0
+
+
 HOST = {
+    "c_specific_handler": _c_specific_handler,
+    "_c_specific_handler": _c_specific_handler,
+    "raiseexception": _raise_exception,
+    "rtlunwindex": _rtl_unwind,
+    "rtlunwind": _rtl_unwind,
     "getcurrentprocessid": _getpid,
     "getcurrentthreadid": _gettid,
     "isdebuggerpresent": _is_debugger,

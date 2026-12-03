@@ -260,6 +260,9 @@ def _lift_one_raw(ins, fn, ctx=None):
         if tgt:
             fn.calls.append(tgt)
             return [["call", tgt]]
+        if ins.ops and isinstance(ins.ops[0], Reg):
+            fn.gaps.append("indirect call via :%s at 0x%x" % (ins.ops[0].name, ins.addr))
+            return [["call-ind", tr(ins.ops[0], ins)]]
         if ins.target is not None:
             callee = "sub_%X" % ins.target
             fn.calls.append(callee)

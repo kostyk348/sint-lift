@@ -614,6 +614,8 @@ def emit_op(op, ind="  "):
         w = width_of(a)
         return ["%s{ uint64_t _a = %s, _b = %s; %s %s }"
                 % (ind, rd(a, w), rd(b, w), wr(a, "_b", w), wr(b, "_a", w))]
+    if k == "call-ind":
+        return ["%srax = sl_call_addr(%s, rcx, rdx, r8, r9);" % (ind, rd(op[1]))]
     if k == "call":
         return ["%srax = %s(rcx, rdx, r8, r9);" % (ind, cname(op[1]))]
     if k == "cdqe":
@@ -691,6 +693,14 @@ def emit_module(mod, export=False, stubs=True):
     for name in mod.order:
         out.append(emit_func(mod.funcs[name], export=export))
         out.append("")
+    out.append("static uint64_t sl_call_addr(uint64_t va, uint64_t a, uint64_t b, uint64_t c, uint64_t d) {")
+    out.append("  switch (va) {")
+    for name in mod.order:
+        fn = mod.funcs[name]
+        out.append("    case 0x%xull: return %s(a, b, c, d);" % (fn.addr, cname(name)))
+    out.append("    default: return 0;")
+    out.append("  }")
+    out.append("}")
     out.append("SL_EXPORT int sl_count(void) { return %d; }" % len(mod.order))
     out.append("SL_EXPORT const char *sl_name(int i) {")
     out.append("  static const char *N[] = {%s, 0};" % ",".join('"%s"' % n for n in mod.order))

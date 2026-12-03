@@ -199,6 +199,63 @@ def cmd_hot(args):
     return 0
 
 
+def cmd_runapp(args):
+    """Execute the binary's entry point in the VM and report how far it gets."""
+    from . import hostimports, lift as liftmod, pe as pemod, vm as vmmod
+    pe = pemod.PE(args.binary)
+    text = objdump_disasm(args.binary)
+    lifted, failed, insns, names = liftmod.lift_binary(pe, text)
+    irp = args.ir or os.path.splitext(os.path.basename(args.binary))[0] + ".sx"
+    with open(irp, "w", encoding="utf-8") as f:
+        f.write(liftmod.module_ir(lifted, source=os.path.basename(args.binary),
+                                  image_base=pe.image_base))
+    mod = irmod.load(open(irp, encoding="utf-8").read())
+    entry_va = pe.image_base + pe.entry_rva
+    cands = [f for f in lifted if f.addr == entry_va]
+    if not cands:
+        cands = sorted([f for f in lifted if f.addr <= entry_va < f.addr + 0x2000],
+                       key=lambda f: f.addr)
+    if not cands:
+        print("entry 0x%x is not inside any lifted function" % entry_va)
+        return 2
+    entry = cands[-1].name
+    vm = vmmod.VM(mod, host=hostimports.HostImports(), pe=pe)
+    vm.max_steps = args.steps
+    vm.depth_limit = 32
+    hdr = pe.data[:pe.size_of_headers]
+    vm.mem[0:len(hdr)] = hdr
+    for s in pe.sections:
+        n = min(s["rawsize"], s["vsize"] or s["rawsize"]) if s["rawsize"] else 0
+        if n:
+            vm.mem[s["addr"]:s["addr"] + n] = pe.data[s["rawptr"]:s["rawptr"] + n]
+    vm.regs["rsp"] = vmmod.STACK_TOP - 8
+    vm.regs["rcx"] = pe.image_base      # hInstance placeholder
+    vm.mem[vmmod.STACK_TOP - 0x40000:vmmod.STACK_TOP] = bytes(0x40000)
+    t0 = time.perf_counter()
+    status = "returned"
+    err = ""
+    try:
+        vm._run(mod.func(entry))
+    except Exception as exc:
+        status = "stopped"
+        err = str(exc)[:300]
+    dt = (time.perf_counter() - t0) * 1000
+    print("entry:  %s (0x%x)" % (entry, entry_va))
+    print("ran:    %d steps, %d calls, %.1f ms -> %s" % (vm.steps, len(vm.calls), dt, status))
+    if vm.calls:
+        print("first calls: " + " -> ".join(c[1] for c in vm.calls[:6]))
+    if getattr(vm, "host", None) and vm.host.calls:
+        print("host imports hit: %d call(s), %d distinct" % (sum(vm.host.calls.values()),
+                                                             len(vm.host.calls)))
+        print("  " + ", ".join(sorted(vm.host.calls)[:8]))
+    if vm.unknown_calls:
+        print("unresolved imports: %s" % sorted(set(vm.unknown_calls))[:6])
+    if err:
+        print("stopped at: %s" % err)
+    print("IR written to %s" % irp)
+    return 0 if status == "returned" else 1
+
+
 def cmd_doctor(args):
     od, cc = tools.doctor()
     if not od or not cc:
@@ -337,6 +394,12 @@ def main(argv=None):
     p.add_argument("--cc")
     p.add_argument("--run", action="store_true")
     p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("run-app", help="execute the entry point in the VM and report progress")
+    p.add_argument("binary")
+    p.add_argument("--ir")
+    p.add_argument("--steps", type=int, default=2_000_000)
+    p.set_defaults(func=cmd_runapp)
 
     p = sub.add_parser("doctor", help="check objdump/gcc availability")
     p.set_defaults(func=cmd_doctor)

@@ -32,8 +32,9 @@ class StepLimit(VMError):
 
 
 class VM:
-    def __init__(self, module, mem=None, image_base=None, host=None):
+    def __init__(self, module, mem=None, image_base=None, host=None, pe=None):
         self.mod = module
+        self.pe = pe
         self.host = host
         self.image_base = image_base if image_base is not None else (module.meta.get(":image_base", 0) or 0)
         self.regs = {r: 0 for r in x86.GPR64}
@@ -317,6 +318,23 @@ class VM:
         # OF is only defined for count==1 in x86; we keep the previous value
         return r
 
+    def func_at(self, va):
+        """Map a runtime code address to a lifted function name."""
+        base = getattr(self, "image_base", 0) or 0
+        for name, fn in self.mod.funcs.items():
+            if fn.addr == va:
+                return name
+        return None
+
+    def handler_for(self, va):
+        pe = getattr(self, "pe", None)
+        if pe is None:
+            return None
+        for begin, flags in getattr(pe, "unwind", {}).items():
+            if begin <= va < begin + 0x10000:
+                return begin
+        return None
+
     # --- execution ---
     def call(self, name, args):
         if name not in self.mod.funcs:
@@ -343,19 +361,24 @@ class VM:
         bid = fn.order[0]
         while True:
             b = fn.blocks[bid]
-            for op in b.ops:
-                self.steps += 1
-                if self.steps > self.max_steps:
-                    raise StepLimit("step limit %d in %s" % (self.max_steps, fn.name))
-                self.exec_op(op, fn)
+            try:
+                for op in b.ops:
+                    self.steps += 1
+                    if self.steps > self.max_steps:
+                        raise StepLimit("step limit %d in %s" % (self.max_steps, fn.name))
+                    self.exec_op(op, fn)
+            except VMError as exc:
+                handler = self.handler_for(fn.addr)
+                extra = (" ; SEH frame handler 0x%x (not executed)" % handler) if handler else ""
+                raise VMError("%s [%s block %s]%s" % (exc, fn.name, b.bid, extra)) from None
             if b.term == "ret":
                 return
             if b.term == "switch":
                 v = self.regs.get(b.reg, 0)
                 nxt = None
-                for addr, bid in b.cases:
+                for addr, case_bid in b.cases:
                     if addr == v:
-                        nxt = bid
+                        nxt = case_bid
                         break
                 if nxt is None:
                     raise VMError("switch on %s=%#x has no matching case in %s"
@@ -628,6 +651,19 @@ class VM:
         elif k == "xgetbv":
             self.regs["rax"] = 0x7   # XCR0: SSE+AVX state enabled (documented stub)
             self.regs["rdx"] = 0
+        elif k == "call-ind":
+            target = self.rd(op[1])
+            name = self.func_at(target)
+            if name is None:
+                raise VMError("indirect call to unknown address %#x in %s"
+                              % (target, fn.name))
+            args = [self.regs[r] for r in ("rcx", "rdx", "r8", "r9")]
+            keep = {r: self.regs[r] for r in
+                    ("rbx", "rbp", "rdi", "rsi", "r12", "r13", "r14", "r15", "rsp")}
+            self.calls.append((fn.name, name))
+            res = self.call(name, args)
+            self.regs.update(keep)
+            self.regs["rax"] = res
         elif k == "trap":
             raise VMError("int/trap executed in %s" % fn.name)
         elif k in ("fadd", "fsub", "fmul", "fdiv", "fmin", "fmax", "fsqrt"):
