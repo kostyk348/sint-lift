@@ -14,7 +14,7 @@ class IRError(Exception):
 
 
 class IRBlock:
-    __slots__ = ("bid", "ops", "term", "target", "fthrough", "cond")
+    __slots__ = ("bid", "ops", "term", "target", "fthrough", "cond", "reg", "cases")
 
     def __init__(self, bid):
         self.bid = bid
@@ -23,6 +23,8 @@ class IRBlock:
         self.target = None
         self.fthrough = None
         self.cond = None
+        self.reg = None
+        self.cases = []
 
 
 class IRFunc:
@@ -88,6 +90,11 @@ def load(src):
                     elif head == "jmp":
                         blk.term = "jmp"
                         blk.target = op[1]
+                    elif head == "switch":
+                        blk.term = "switch"
+                        blk.reg = op[1].lstrip(":") if isinstance(op[1], str) else op[1]
+                        rest = op[2:]
+                        blk.cases = [(rest[i], rest[i + 1]) for i in range(0, len(rest) - 1, 2)]
                     elif head == "jcc":
                         blk.term = "jcc"
                         blk.cond = op[1][1:] if isinstance(op[1], str) and op[1].startswith(":") else op[1]

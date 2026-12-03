@@ -48,7 +48,8 @@ def cmd_lift(args):
         src = lift.module_ir(lifted, base=0, source=os.path.basename(args.binary),
                              image_base=pe.image_base)
     else:
-        lifted, failed, raw, order = lift.lift_module(text, base=base)
+        ctx = {"pe": pe} if pe is not None else None
+        lifted, failed, raw, order = lift.lift_module(text, base=base, ctx=ctx)
         src = lift.module_ir(lifted, base=base, source=os.path.basename(args.binary))
     out = args.output or os.path.splitext(args.binary)[0] + ".sx"
     with open(out, "w", encoding="utf-8") as f:

@@ -1,0 +1,2405 @@
+(:module :arch "x86-64" :abi "win64" :base 0x0 :image_base 0x140000000 :source "")
+
+(:func __mingw_invalidParameterHandler :addr 0x140001000 :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov (m :rbp _ 1 24 8) :rdx)
+    (:mov (m :rbp _ 1 32 8) :r8)
+    (:mov (m :rbp _ 1 40 4) :r9d)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func safe_flush :addr 0x140001017 :params () :ret :rax :calls ("fflush")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov :ecx 0)
+    (:call fflush)
+    (:add :rsp 32)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func WinMainCRTStartup :addr 0x140001030 :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 48)
+    (:mov (m :rbp _ 1 -4 4) 255)
+    (:ret))
+)
+
+(:func .l_startw :addr 0x14000103f :params () :ret :rax :calls ("__tmainCRTStartup")
+  (:bb b0
+    (:mov :rax (m (abs 5368730848) _ 1 0 8))
+    (:mov (m :rax _ 1 0 4) 1)
+    (:call __tmainCRTStartup)
+    (:mov (m :rbp _ 1 -4 4) :eax)
+    (:ret))
+)
+
+(:func .l_endw :addr 0x140001055 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:add :rsp 48)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func mainCRTStartup :addr 0x14000105f :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 48)
+    (:mov (m :rbp _ 1 -4 4) 255)
+    (:ret))
+)
+
+(:func .l_start :addr 0x14000106e :params () :ret :rax :calls ("__tmainCRTStartup")
+  (:bb b0
+    (:mov :rax (m (abs 5368730848) _ 1 0 8))
+    (:mov (m :rax _ 1 0 4) 0)
+    (:call __tmainCRTStartup)
+    (:mov (m :rbp _ 1 -4 4) :eax)
+    (:ret))
+)
+
+(:func .l_end :addr 0x140001084 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:add :rsp 48)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func check_managed_app :addr 0x1400013ec :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov :rax (m (abs 5368730864) _ 1 0 8))
+    (:mov (m :rax _ 1 0 4) 1)
+    (:mov :rax (m (abs 5368730880) _ 1 0 8))
+    (:mov (m :rax _ 1 0 4) 1)
+    (:mov :rax (m (abs 5368730896) _ 1 0 8))
+    (:mov (m :rax _ 1 0 4) 1)
+    (:mov :rax (m (abs 5368730752) _ 1 0 8))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:movzx :eax (m :rax _ 1 0 2))
+    (:cmp :ax 23117)
+    (:jcc :e b2 b1))
+  (:bb b1
+    (:mov :eax 0)
+    (:jmp b14))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 60 4))
+    (:movsxd :rdx :eax)
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -16 8) :rax)
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :eax (m :rax _ 1 0 4))
+    (:cmp :eax 17744)
+    (:jcc :e b4 b3))
+  (:bb b3
+    (:mov :eax 0)
+    (:jmp b14))
+  (:bb b4
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:add :rax 24)
+    (:mov (m :rbp _ 1 -24 8) :rax)
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:movzx :eax (m :rax _ 1 0 2))
+    (:movzx :eax :ax)
+    (:cmp :eax 267)
+    (:jcc :e b7 b5))
+  (:bb b5
+    (:cmp :eax 523)
+    (:jcc :e b10 b6))
+  (:bb b6
+    (:jmp b13))
+  (:bb b7
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov :eax (m :rax _ 1 92 4))
+    (:cmp :eax 14)
+    (:jcc :a b9 b8))
+  (:bb b8
+    (:mov :eax 0)
+    (:jmp b14))
+  (:bb b9
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov :eax (m :rax _ 1 208 4))
+    (:test :eax :eax)
+    (:setcc :ne :al)
+    (:movzx :eax :al)
+    (:jmp b14))
+  (:bb b10
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov (m :rbp _ 1 -32 8) :rax)
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:mov :eax (m :rax _ 1 108 4))
+    (:cmp :eax 14)
+    (:jcc :a b12 b11))
+  (:bb b11
+    (:mov :eax 0)
+    (:jmp b14))
+  (:bb b12
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:mov :eax (m :rax _ 1 224 4))
+    (:test :eax :eax)
+    (:setcc :ne :al)
+    (:movzx :eax :al)
+    (:jmp b14))
+  (:bb b13
+    (:mov :eax 0)
+    (:jmp b14))
+  (:bb b14
+    (:add :rsp 32)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func duplicate_ppstrings :addr 0x1400014f0 :params () :ret :rax :calls ("malloc" "strlen" "malloc" "memcpy")
+  (:bb b0
+    (:push :rbp)
+    (:push :rbx)
+    (:sub :rsp 72)
+    (:lea :rbp (m :rsp _ 1 64 8))
+    (:mov (m :rbp _ 1 32 4) :ecx)
+    (:mov (m :rbp _ 1 40 8) :rdx)
+    (:mov :eax (m :rbp _ 1 32 4))
+    (:add :eax 1)
+    (:cdqe)
+    (:shl :rax 3)
+    (:mov :rcx :rax)
+    (:call malloc)
+    (:mov (m :rbp _ 1 -16 8) :rax)
+    (:cmp (m :rbp _ 1 -16 8) 0)
+    (:jcc :ne b2 b1))
+  (:bb b1
+    (:mov :eax 1)
+    (:jmp b8))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 40 8))
+    (:mov :rax (m :rax _ 1 0 8))
+    (:mov (m :rbp _ 1 -24 8) :rax)
+    (:mov (m :rbp _ 1 -4 4) 0)
+    (:jmp b6))
+  (:bb b3
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:cdqe)
+    (:lea :rdx (m _ :rax 8 0 8))
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:add :rax :rdx)
+    (:mov :rax (m :rax _ 1 0 8))
+    (:mov :rcx :rax)
+    (:call strlen)
+    (:add :rax 1)
+    (:mov (m :rbp _ 1 -32 8) :rax)
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:cdqe)
+    (:lea :rdx (m _ :rax 8 0 8))
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:lea :rbx (m :rdx :rax 1 0 8))
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:mov :rcx :rax)
+    (:call malloc)
+    (:mov (m :rbx _ 1 0 8) :rax)
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:cdqe)
+    (:lea :rdx (m _ :rax 8 0 8))
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:add :rax :rdx)
+    (:mov :rax (m :rax _ 1 0 8))
+    (:test :rax :rax)
+    (:jcc :ne b5 b4))
+  (:bb b4
+    (:mov :eax 1)
+    (:jmp b8))
+  (:bb b5
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:cdqe)
+    (:lea :rdx (m _ :rax 8 0 8))
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:add :rax :rdx)
+    (:mov :rdx (m :rax _ 1 0 8))
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:cdqe)
+    (:lea :rcx (m _ :rax 8 0 8))
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:add :rax :rcx)
+    (:mov :rax (m :rax _ 1 0 8))
+    (:mov :rcx (m :rbp _ 1 -32 8))
+    (:mov :r8 :rcx)
+    (:mov :rcx :rax)
+    (:call memcpy)
+    (:add (m :rbp _ 1 -4 4) 1)
+    (:jmp b6))
+  (:bb b6
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:cmp :eax (m :rbp _ 1 32 4))
+    (:jcc :l b3 b7))
+  (:bb b7
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:cdqe)
+    (:lea :rdx (m _ :rax 8 0 8))
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:add :rax :rdx)
+    (:mov (m :rax _ 1 0 8) 0)
+    (:mov :rax (m :rbp _ 1 40 8))
+    (:mov :rdx (m :rbp _ 1 -16 8))
+    (:mov (m :rax _ 1 0 8) :rdx)
+    (:mov :eax 0)
+    (:jmp b8))
+  (:bb b8
+    (:add :rsp 72)
+    (:pop :rbx)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func atexit :addr 0x14000162f :params () :ret :rax :calls ("_crt_atexit")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov :rcx :rax)
+    (:call _crt_atexit)
+    (:add :rsp 32)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func .weak.__register_frame_info.hmod_libgcc :addr 0x140001650 :params () :ret :rax :calls ()
+  (:bb b0
+    (:ret))
+)
+
+(:func .weak.__deregister_frame_info.hmod_libgcc :addr 0x140001660 :params () :ret :rax :calls ()
+  (:bb b0
+    (:xor :eax :eax)
+    (:ret))
+)
+
+(:func h0 :addr 0x140001760 :params () :ret :rax :calls ()
+  (:bb b0
+    (:lea :eax (m :rcx _ 1 1 8))
+    (:ret))
+)
+
+(:func h1 :addr 0x140001770 :params () :ret :rax :calls ()
+  (:bb b0
+    (:lea :eax (m :rcx :rcx 1 0 8))
+    (:ret))
+)
+
+(:func h2 :addr 0x140001780 :params () :ret :rax :calls ()
+  (:bb b0
+    (:lea :eax (m :rcx _ 1 -3 8))
+    (:ret))
+)
+
+(:func h3 :addr 0x140001790 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax :ecx)
+    (:xor :eax 4)
+    (:ret))
+)
+
+(:func h4 :addr 0x1400017a0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax :ecx)
+    (:or :eax 5)
+    (:ret))
+)
+
+(:func h5 :addr 0x1400017b0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax :ecx)
+    (:and :eax 6)
+    (:ret))
+)
+
+(:func h6 :addr 0x1400017c0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:lea :eax (m :rcx :rcx 1 0 8))
+    (:ret))
+)
+
+(:func h7 :addr 0x1400017d0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax :ecx)
+    (:sar :eax 1)
+    (:ret))
+)
+
+(:func h8 :addr 0x1400017e0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax :ecx)
+    (:neg :eax)
+    (:ret))
+)
+
+(:func h9 :addr 0x1400017f0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax :ecx)
+    (:not :eax)
+    (:ret))
+)
+
+(:func f_mix :addr 0x140001800 :params () :ret :rax :calls ()
+  (:bb b0
+    (::fmul 4 :xmm1 :xmm0)
+    (::fadd 4 :xmm0 (m (abs 5368729928) _ 1 0 4))
+    (::fadd 4 :xmm1 :xmm2)
+    (::fdiv 4 :xmm1 :xmm0)
+    (:mov128 :xmm0 :xmm1)
+    (:ret))
+)
+
+(:func d_mix :addr 0x140001820 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov128 :xmm2 :xmm0)
+    (::fdiv 8 :xmm2 :xmm1)
+    (::fmul 8 :xmm0 :xmm1)
+    (::fsub 8 :xmm0 :xmm2)
+    (:ret))
+)
+
+(:func f_sum :addr 0x140001840 :params () :ret :rax :calls ()
+  (:bb b0
+    (:test :edx :edx)
+    (:jcc :le b5 b1))
+  (:bb b1
+    (:mov :edx :edx)
+    (:xor128 :xmm0 :xmm0)
+    (:lea :rax (m :rcx :rdx 4 0 8))
+    (:and :edx 1)
+    (:jcc :e b3 b2))
+  (:bb b2
+    (::fadd 4 :xmm0 (m :rcx _ 1 0 4))
+    (:add :rcx 4)
+    (:cmp :rcx :rax)
+    (:jcc :e b6 b3))
+  (:bb b3
+    (::fadd 4 :xmm0 (m :rcx _ 1 0 4))
+    (:add :rcx 8)
+    (::fadd 4 :xmm0 (m :rcx _ 1 -4 4))
+    (:cmp :rcx :rax)
+    (:jcc :ne b3 b4))
+  (:bb b4
+    (:ret))
+  (:bb b5
+    (:xor128 :xmm0 :xmm0)
+    (:ret))
+  (:bb b6
+    (:ret))
+)
+
+(:func d_dot :addr 0x140001880 :params () :ret :rax :calls ()
+  (:bb b0
+    (:test :r8d :r8d)
+    (:jcc :le b4 b1))
+  (:bb b1
+    (:mov :r8d :r8d)
+    (:xor :eax :eax)
+    (:xor128 :xmm1 :xmm1)
+    (:shl :r8 3)
+    (:jmp b2))
+  (:bb b2
+    (:movsse :xmm0 (m :rcx :rax 1 0 8))
+    (::fmul 8 :xmm0 (m :rdx :rax 1 0 8))
+    (:add :rax 8)
+    (::fadd 8 :xmm1 :xmm0)
+    (:cmp :r8 :rax)
+    (:jcc :ne b2 b3))
+  (:bb b3
+    (:mov128 :xmm0 :xmm1)
+    (:ret))
+  (:bb b4
+    (:xor128 :xmm1 :xmm1)
+    (:mov128 :xmm0 :xmm1)
+    (:ret))
+)
+
+(:func dispatch :addr 0x1400018d0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:cmp :ecx 9)
+    (:jcc :a b2 b1))
+  (:bb b1
+    (:mov :ecx :ecx)
+    (:mov :rax (const 5368729888))
+    (:mov :eax (m :rax :rcx 4 0 4))
+    (:ret))
+  (:bb b2
+    (:mov :eax 4294967295)
+    (:ret))
+)
+
+(:func dispatch_sparse :addr 0x1400018f0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:cmp :ecx 1000)
+    (:jcc :e b5 b1))
+  (:bb b1
+    (:jcc :g b4 b2))
+  (:bb b2
+    (:mov :eax 5)
+    (:cmp :ecx 1)
+    (:jcc :e b6 b3))
+  (:bb b3
+    (:xor :eax :eax)
+    (:mov :edx 7)
+    (:cmp :ecx 100)
+    (:cmov :e :eax :edx)
+    (:ret))
+  (:bb b4
+    (:xor :eax :eax)
+    (:mov :edx 13)
+    (:cmp :ecx 10000)
+    (:cmov :e :eax :edx)
+    (:ret))
+  (:bb b5
+    (:mov :eax 11)
+    (:jmp b6))
+  (:bb b6
+    (:ret))
+)
+
+(:func ld_mix :addr 0x140001940 :params () :ret :rax :calls ()
+  (:bb b0
+    (::fld 10 (m :rdx _ 1 0 10))
+    (:mov :rax :rcx)
+    (::fld 10 (m :r8 _ 1 0 10))
+    (::fld-st 1)
+    (::fmul-st 1)
+    (:fxch 2)
+    (::fdivrp 1)
+    (::faddp 1)
+    (::fstp 10 (m :rcx _ 1 0 10))
+    (:ret))
+)
+
+(:func ld_sum :addr 0x140001960 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :rax :rcx)
+    (:test :r8d :r8d)
+    (:jcc :le b4 b1))
+  (:bb b1
+    (:mov :r8d :r8d)
+    (::fldz)
+    (:shl :r8 4)
+    (:add :r8 :rdx)
+    (:jmp b2))
+  (:bb b2
+    (::fld 10 (m :rdx _ 1 0 10))
+    (:add :rdx 16)
+    (::faddp 1)
+    (:cmp :rdx :r8)
+    (:jcc :ne b2 b3))
+  (:bb b3
+    (::fstp 10 (m :rax _ 1 0 10))
+    (:ret))
+  (:bb b4
+    (::fldz)
+    (::fstp 10 (m :rax _ 1 0 10))
+    (:ret))
+)
+
+(:func f_to_i :addr 0x1400019a0 :params () :ret :rax :calls ()
+  (:bb b0
+    (::f2si 4 :eax :xmm0)
+    (:xor128 :xmm0 :xmm0)
+    (::si2f 4 :xmm0 :eax)
+    (:ret))
+)
+
+(:func i_to_d :addr 0x1400019b0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:xor128 :xmm0 :xmm0)
+    (::si2f 8 :xmm0 :rcx)
+    (:ret))
+)
+
+(:func d_to_f :addr 0x1400019c0 :params () :ret :rax :calls ()
+  (:bb b0
+    (::f2f32 8 :xmm0 :xmm0)
+    (:ret))
+)
+
+(:func w_ld_mix :addr 0x1400019d0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:sub :rsp 24)
+    (:movsse (m :rsp _ 1 8 8) :xmm0)
+    (::fld 8 (m :rsp _ 1 8 8))
+    (:movsse (m :rsp _ 1 8 8) :xmm1)
+    (::fld 8 (m :rsp _ 1 8 8))
+    (::fld-st 0)
+    (::fmul-st 2)
+    (:fxch 2)
+    (::fdivrp 1)
+    (::faddp 1)
+    (::fstp 8 (m :rsp _ 1 8 8))
+    (:movsse :xmm0 (m :rsp _ 1 8 8))
+    (:add :rsp 24)
+    (:ret))
+)
+
+(:func w_ld_sum :addr 0x140001a10 :params () :ret :rax :calls ()
+  (:bb b0
+    (:sub :rsp 40)
+    (:mov (m :rsp _ 1 16 8) 0)
+    (:mov (m :rsp _ 1 24 4) 0)
+    (:test :edx :edx)
+    (:jcc :le b3 b1))
+  (:bb b1
+    (:mov :edx :edx)
+    (:lea :rax (m :rcx :rdx 8 0 8))
+    (:jmp b2))
+  (:bb b2
+    (::fld 10 (m :rsp _ 1 16 10))
+    (::fadd-st 0)
+    (:add :rcx 8)
+    (::fstp 10 (m :rsp _ 1 16 10))
+    (:cmp :rcx :rax)
+    (:jcc :ne b2 b3))
+  (:bb b3
+    (::fld 10 (m :rsp _ 1 16 10))
+    (::fstp 8 (m :rsp _ 1 8 8))
+    (:movsse :xmm0 (m :rsp _ 1 8 8))
+    (:add :rsp 40)
+    (:ret))
+)
+
+(:func dispatch_call :addr 0x140001a70 :params () :ret :rax :calls ("h8" "h9" "h0" "h1" "h2" "h3" "h4" "h5" "h6" "h7")
+  (:bb b0
+    (:mov :r8d :edx)
+    (:cmp :ecx 9)
+    (:jcc :a b21 b1))
+  (:bb b1
+    (:mov :ecx :ecx)
+    (:mov :rdx (const 5368729824))
+    (:movsxd :rax (m :rdx :rcx 4 0 4))
+    (:mov :ecx :r8d)
+    (:add :rax :rdx)
+    (:switch :rax 0x140001aa0 b6 0x140001aa8 b8 0x140001ab0 b10 0x140001ab8 b12 0x140001ac0 b14 0x140001ac8 b16 0x140001ad0 b18 0x140001ad8 b20 0x140001a90 b2 0x140001a98 b4))
+  (:bb b2
+    (:call h8)
+    (:ret))
+  (:bb b3
+    (:jmp b4))
+  (:bb b4
+    (:call h9)
+    (:ret))
+  (:bb b5
+    (:jmp b6))
+  (:bb b6
+    (:call h0)
+    (:ret))
+  (:bb b7
+    (:jmp b8))
+  (:bb b8
+    (:call h1)
+    (:ret))
+  (:bb b9
+    (:jmp b10))
+  (:bb b10
+    (:call h2)
+    (:ret))
+  (:bb b11
+    (:jmp b12))
+  (:bb b12
+    (:call h3)
+    (:ret))
+  (:bb b13
+    (:jmp b14))
+  (:bb b14
+    (:call h4)
+    (:ret))
+  (:bb b15
+    (:jmp b16))
+  (:bb b16
+    (:call h5)
+    (:ret))
+  (:bb b17
+    (:jmp b18))
+  (:bb b18
+    (:call h6)
+    (:ret))
+  (:bb b19
+    (:jmp b20))
+  (:bb b20
+    (:call h7)
+    (:ret))
+  (:bb b21
+    (:mov :eax 4294967295)
+    (:ret))
+)
+
+(:func __main :addr 0x140001bb7 :params () :ret :rax :calls ("__do_global_ctors")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov :eax (m (abs 5368746112) _ 1 0 4))
+    (:test :eax :eax)
+    (:jcc :ne b2 b1))
+  (:bb b1
+    (:mov (m (abs 5368746112) _ 1 0 4) 1)
+    (:call __do_global_ctors)
+    (:jmp b2))
+  (:bb b2
+    (:add :rsp 32)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _setargv :addr 0x140001be0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:mov :eax 0)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func __tlregdtor :addr 0x140001c8c :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:cmp (m :rbp _ 1 16 8) 0)
+    (:jcc :ne b2 b1))
+  (:bb b1
+    (:mov :eax 0)
+    (:jmp b3))
+  (:bb b2
+    (:mov :eax 0)
+    (:jmp b3))
+  (:bb b3
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func __dyn_tls_dtor :addr 0x140001ca9 :params () :ret :rax :calls ("__mingw_TLScallback")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov (m :rbp _ 1 24 4) :edx)
+    (:mov (m :rbp _ 1 32 8) :r8)
+    (:cmp (m :rbp _ 1 24 4) 3)
+    (:jcc :e b2 b1))
+  (:bb b1
+    (:cmp (m :rbp _ 1 24 4) 0)
+    (:jcc :ne b3 b2))
+  (:bb b2
+    (:mov :rcx (m :rbp _ 1 32 8))
+    (:mov :edx (m :rbp _ 1 24 4))
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov :r8 :rcx)
+    (:mov :rcx :rax)
+    (:call __mingw_TLScallback)
+    (:jmp b4))
+  (:bb b3
+    (:jmp b4))
+  (:bb b4
+    (:add :rsp 32)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _matherr :addr 0x140001cf0 :params () :ret :rax :calls ("__acrt_iob_func" "fprintf")
+  (:bb b0
+    (:push :rbp)
+    (:push :rbx)
+    (:sub :rsp 136)
+    (:lea :rbp (m :rsp _ 1 80 8))
+    (:mov128 (m :rbp _ 1 0 16) :xmm6)
+    (:mov128 (m :rbp _ 1 16 16) :xmm7)
+    (:mov128 (m :rbp _ 1 32 16) :xmm8)
+    (:mov (m :rbp _ 1 80 8) :rcx)
+    (:mov :rax (m :rbp _ 1 80 8))
+    (:mov :eax (m :rax _ 1 0 4))
+    (:cmp :eax 6)
+    (:jcc :e b14 b1))
+  (:bb b1
+    (:cmp :eax 6)
+    (:jcc :g b17 b2))
+  (:bb b2
+    (:cmp :eax 5)
+    (:jcc :e b15 b3))
+  (:bb b3
+    (:cmp :eax 5)
+    (:jcc :g b17 b4))
+  (:bb b4
+    (:cmp :eax 4)
+    (:jcc :e b16 b5))
+  (:bb b5
+    (:cmp :eax 4)
+    (:jcc :g b17 b6))
+  (:bb b6
+    (:cmp :eax 3)
+    (:jcc :e b13 b7))
+  (:bb b7
+    (:cmp :eax 3)
+    (:jcc :g b17 b8))
+  (:bb b8
+    (:cmp :eax 1)
+    (:jcc :e b11 b9))
+  (:bb b9
+    (:cmp :eax 2)
+    (:jcc :e b12 b10))
+  (:bb b10
+    (:jmp b17))
+  (:bb b11
+    (:mov :rax (const 5368730016))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:jmp b18))
+  (:bb b12
+    (:mov :rax (const 5368730047))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:jmp b18))
+  (:bb b13
+    (:mov :rax (const 5368730080))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:jmp b18))
+  (:bb b14
+    (:mov :rax (const 5368730112))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:jmp b18))
+  (:bb b15
+    (:mov :rax (const 5368730152))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:jmp b18))
+  (:bb b16
+    (:mov :rax (const 5368730192))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:jmp b18))
+  (:bb b17
+    (:mov :rax (const 5368730246))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:jmp b18))
+  (:bb b18
+    (:mov :rax (m :rbp _ 1 80 8))
+    (:movsse :xmm8 (m :rax _ 1 32 8))
+    (:mov :rax (m :rbp _ 1 80 8))
+    (:movsse :xmm7 (m :rax _ 1 24 8))
+    (:mov :rax (m :rbp _ 1 80 8))
+    (:movsse :xmm6 (m :rax _ 1 16 8))
+    (:mov :rax (m :rbp _ 1 80 8))
+    (:mov :rbx (m :rax _ 1 8 8))
+    (:mov :ecx 2)
+    (:call __acrt_iob_func)
+    (:mov :rcx :rax)
+    (:mov :rdx (m :rbp _ 1 -8 8))
+    (:mov :rax (const 5368730264))
+    (:movsse (m :rsp _ 1 48 8) :xmm8)
+    (:movsse (m :rsp _ 1 40 8) :xmm7)
+    (:movsse (m :rsp _ 1 32 8) :xmm6)
+    (:mov :r9 :rbx)
+    (:mov :r8 :rdx)
+    (:mov :rdx :rax)
+    (:call fprintf)
+    (:mov :eax 0)
+    (:mov128 :xmm6 (m :rbp _ 1 0 16))
+    (:mov128 :xmm7 (m :rbp _ 1 16 16))
+    (:mov128 :xmm8 (m :rbp _ 1 32 16))
+    (:add :rsp 136)
+    (:pop :rbx)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func __report_error :addr 0x140001e20 :params () :ret :rax :calls ("__acrt_iob_func" "fprintf" "__acrt_iob_func" "vfprintf" "abort")
+  (:bb b0
+    (:push :rbp)
+    (:push :rbx)
+    (:sub :rsp 56)
+    (:lea :rbp (m :rsp _ 1 48 8))
+    (:mov (m :rbp _ 1 32 8) :rcx)
+    (:mov (m :rbp _ 1 40 8) :rdx)
+    (:mov (m :rbp _ 1 48 8) :r8)
+    (:mov (m :rbp _ 1 56 8) :r9)
+    (:lea :rax (m :rbp _ 1 40 8))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:mov :ecx 2)
+    (:call __acrt_iob_func)
+    (:mov :rcx :rax)
+    (:mov :rax (const 5368730320))
+    (:mov :rdx :rax)
+    (:call fprintf)
+    (:mov :rbx (m :rbp _ 1 -8 8))
+    (:mov :ecx 2)
+    (:call __acrt_iob_func)
+    (:mov :rcx :rax)
+    (:mov :rax (m :rbp _ 1 32 8))
+    (:mov :r8 :rbx)
+    (:mov :rdx :rax)
+    (:call vfprintf)
+    (:call abort)
+    (:ret))
+)
+
+(:func __write_memory :addr 0x14000223b :params () :ret :rax :calls ("mark_section_writable" "memcpy")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov (m :rbp _ 1 24 8) :rdx)
+    (:mov (m :rbp _ 1 32 8) :r8)
+    (:cmp (m :rbp _ 1 32 8) 0)
+    (:jcc :e b2 b1))
+  (:bb b1
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov :rcx :rax)
+    (:call mark_section_writable)
+    (:mov :rcx (m :rbp _ 1 32 8))
+    (:mov :rdx (m :rbp _ 1 24 8))
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov :r8 :rcx)
+    (:mov :rcx :rax)
+    (:call memcpy)
+    (:jmp b3))
+  (:bb b2
+    (:jmp b3))
+  (:bb b3
+    (:add :rsp 32)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func do_pseudo_reloc :addr 0x140002282 :params () :ret :rax :calls ("__write_memory" "__report_error" "__report_error" "__report_error" "__write_memory" "__write_memory" "__write_memory" "__write_memory")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:add :rsp 18446744073709551488)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov (m :rbp _ 1 24 8) :rdx)
+    (:mov (m :rbp _ 1 32 8) :r8)
+    (:mov :rax (m :rbp _ 1 24 8))
+    (:sub :rax (m :rbp _ 1 16 8))
+    (:mov (m :rbp _ 1 -32 8) :rax)
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:cmp (m :rbp _ 1 -32 8) 7)
+    (:jcc :le b51 b1))
+  (:bb b1
+    (:cmp (m :rbp _ 1 -32 8) 11)
+    (:jcc :le b6 b2))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 0 4))
+    (:test :eax :eax)
+    (:jcc :ne b6 b3))
+  (:bb b3
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 4 4))
+    (:test :eax :eax)
+    (:jcc :ne b6 b4))
+  (:bb b4
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 8 4))
+    (:test :eax :eax)
+    (:jcc :ne b6 b5))
+  (:bb b5
+    (:add (m :rbp _ 1 -8 8) 12)
+    (:jmp b6))
+  (:bb b6
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 0 4))
+    (:test :eax :eax)
+    (:jcc :ne b8 b7))
+  (:bb b7
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 4 4))
+    (:test :eax :eax)
+    (:jcc :e b12 b8))
+  (:bb b8
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov (m :rbp _ 1 -24 8) :rax)
+    (:jmp b10))
+  (:bb b9
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov :eax (m :rax _ 1 4 4))
+    (:mov :edx :eax)
+    (:mov :rax (m :rbp _ 1 32 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -32 8) :rax)
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:mov :edx (m :rax _ 1 0 4))
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov :eax (m :rax _ 1 0 4))
+    (:add :eax :edx)
+    (:mov (m :rbp _ 1 -76 4) :eax)
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:lea :rdx (m :rbp _ 1 -76 8))
+    (:mov :r8d 4)
+    (:mov :rcx :rax)
+    (:call __write_memory)
+    (:add (m :rbp _ 1 -24 8) 8)
+    (:jmp b10))
+  (:bb b10
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:cmp :rax (m :rbp _ 1 24 8))
+    (:jcc :b b9 b11))
+  (:bb b11
+    (:jmp b52))
+  (:bb b12
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 8 4))
+    (:cmp :eax 1)
+    (:jcc :e b14 b13))
+  (:bb b13
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 8 4))
+    (:mov :edx :eax)
+    (:mov :rax (const 5368730480))
+    (:mov :rcx :rax)
+    (:call __report_error)
+    (:jmp b14))
+  (:bb b14
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:add :rax 12)
+    (:mov (m :rbp _ 1 -16 8) :rax)
+    (:jmp b49))
+  (:bb b15
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :eax (m :rax _ 1 4 4))
+    (:mov :edx :eax)
+    (:mov :rax (m :rbp _ 1 32 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -32 8) :rax)
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :eax (m :rax _ 1 0 4))
+    (:mov :edx :eax)
+    (:mov :rax (m :rbp _ 1 32 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -40 8) :rax)
+    (:mov :rax (m :rbp _ 1 -40 8))
+    (:mov :rax (m :rax _ 1 0 8))
+    (:mov (m :rbp _ 1 -40 8) :rax)
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :eax (m :rax _ 1 8 4))
+    (:movzx :eax :al)
+    (:cmp :eax 64)
+    (:jcc :e b28 b16))
+  (:bb b16
+    (:cmp :eax 64)
+    (:jcc :a b29 b17))
+  (:bb b17
+    (:cmp :eax 32)
+    (:jcc :e b26 b18))
+  (:bb b18
+    (:cmp :eax 32)
+    (:jcc :a b29 b19))
+  (:bb b19
+    (:cmp :eax 8)
+    (:jcc :e b22 b20))
+  (:bb b20
+    (:cmp :eax 16)
+    (:jcc :e b24 b21))
+  (:bb b21
+    (:jmp b29))
+  (:bb b22
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:movzx :eax (m :rax _ 1 0 1))
+    (:movzx :eax :al)
+    (:mov (m :rbp _ 1 -72 8) :rax)
+    (:mov :rax (m :rbp _ 1 -72 8))
+    (:and :eax 128)
+    (:test :rax :rax)
+    (:jcc :e b30 b23))
+  (:bb b23
+    (:mov :rax (m :rbp _ 1 -72 8))
+    (:or :rax 18446744073709551360)
+    (:mov (m :rbp _ 1 -72 8) :rax)
+    (:jmp b30))
+  (:bb b24
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:movzx :eax (m :rax _ 1 0 2))
+    (:movzx :eax :ax)
+    (:mov (m :rbp _ 1 -72 8) :rax)
+    (:mov :rax (m :rbp _ 1 -72 8))
+    (:and :eax 32768)
+    (:test :rax :rax)
+    (:jcc :e b31 b25))
+  (:bb b25
+    (:mov :rax (m :rbp _ 1 -72 8))
+    (:or :rax 18446744073709486080)
+    (:mov (m :rbp _ 1 -72 8) :rax)
+    (:jmp b31))
+  (:bb b26
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:mov :eax (m :rax _ 1 0 4))
+    (:mov :eax :eax)
+    (:mov (m :rbp _ 1 -72 8) :rax)
+    (:mov :rax (m :rbp _ 1 -72 8))
+    (:and :eax 2147483648)
+    (:test :rax :rax)
+    (:jcc :e b32 b27))
+  (:bb b27
+    (:mov :rax (m :rbp _ 1 -72 8))
+    (:mov :rdx 18446744069414584320)
+    (:or :rax :rdx)
+    (:mov (m :rbp _ 1 -72 8) :rax)
+    (:jmp b32))
+  (:bb b28
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:mov :rax (m :rax _ 1 0 8))
+    (:mov (m :rbp _ 1 -72 8) :rax)
+    (:jmp b33))
+  (:bb b29
+    (:mov (m :rbp _ 1 -72 8) 0)
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :eax (m :rax _ 1 8 4))
+    (:movzx :eax :al)
+    (:mov :rcx (const 5368730536))
+    (:mov :edx :eax)
+    (:call __report_error)
+    (:jmp b30))
+  (:bb b30
+    (:jmp b33))
+  (:bb b31
+    (:jmp b33))
+  (:bb b32
+    (:jmp b33))
+  (:bb b33
+    (:mov :rcx (m :rbp _ 1 -72 8))
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :eax (m :rax _ 1 0 4))
+    (:mov :edx :eax)
+    (:mov :rax (m :rbp _ 1 32 8))
+    (:add :rdx :rax)
+    (:mov :rax :rcx)
+    (:sub :rax :rdx)
+    (:mov (m :rbp _ 1 -72 8) :rax)
+    (:mov :rdx (m :rbp _ 1 -72 8))
+    (:mov :rax (m :rbp _ 1 -40 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -72 8) :rax)
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :eax (m :rax _ 1 8 4))
+    (:and :eax 255)
+    (:mov (m :rbp _ 1 -44 4) :eax)
+    (:cmp (m :rbp _ 1 -44 4) 63)
+    (:jcc :a b37 b34))
+  (:bb b34
+    (:mov :eax (m :rbp _ 1 -44 4))
+    (:mov :edx 1)
+    (:mov :ecx :eax)
+    (:shl :rdx :cl)
+    (:mov :rax :rdx)
+    (:sub :rax 1)
+    (:mov (m :rbp _ 1 -56 8) :rax)
+    (:mov :eax (m :rbp _ 1 -44 4))
+    (:sub :eax 1)
+    (:mov :rdx 18446744073709551615)
+    (:mov :ecx :eax)
+    (:shl :rdx :cl)
+    (:mov :rax :rdx)
+    (:mov (m :rbp _ 1 -64 8) :rax)
+    (:mov :rax (m :rbp _ 1 -72 8))
+    (:cmp (m :rbp _ 1 -56 8) :rax)
+    (:jcc :l b36 b35))
+  (:bb b35
+    (:mov :rax (m :rbp _ 1 -72 8))
+    (:cmp (m :rbp _ 1 -64 8) :rax)
+    (:jcc :le b37 b36))
+  (:bb b36
+    (:mov :rdx (m :rbp _ 1 -72 8))
+    (:mov :r9 (m :rbp _ 1 -40 8))
+    (:mov :r8 (m :rbp _ 1 -32 8))
+    (:mov :eax (m :rbp _ 1 -44 4))
+    (:mov :rcx (const 5368730584))
+    (:mov (m :rsp _ 1 32 8) :rdx)
+    (:mov :edx :eax)
+    (:call __report_error)
+    (:jmp b37))
+  (:bb b37
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :eax (m :rax _ 1 8 4))
+    (:movzx :eax :al)
+    (:cmp :eax 64)
+    (:jcc :e b47 b38))
+  (:bb b38
+    (:cmp :eax 64)
+    (:jcc :a b48 b39))
+  (:bb b39
+    (:cmp :eax 32)
+    (:jcc :e b46 b40))
+  (:bb b40
+    (:cmp :eax 32)
+    (:jcc :a b48 b41))
+  (:bb b41
+    (:cmp :eax 8)
+    (:jcc :e b44 b42))
+  (:bb b42
+    (:cmp :eax 16)
+    (:jcc :e b45 b43))
+  (:bb b43
+    (:jmp b48))
+  (:bb b44
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:lea :rdx (m :rbp _ 1 -72 8))
+    (:mov :r8d 1)
+    (:mov :rcx :rax)
+    (:call __write_memory)
+    (:jmp b48))
+  (:bb b45
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:lea :rdx (m :rbp _ 1 -72 8))
+    (:mov :r8d 2)
+    (:mov :rcx :rax)
+    (:call __write_memory)
+    (:jmp b48))
+  (:bb b46
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:lea :rdx (m :rbp _ 1 -72 8))
+    (:mov :r8d 4)
+    (:mov :rcx :rax)
+    (:call __write_memory)
+    (:jmp b48))
+  (:bb b47
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:lea :rdx (m :rbp _ 1 -72 8))
+    (:mov :r8d 8)
+    (:mov :rcx :rax)
+    (:call __write_memory)
+    (:jmp b48))
+  (:bb b48
+    (:add (m :rbp _ 1 -16 8) 12)
+    (:jmp b49))
+  (:bb b49
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:cmp :rax (m :rbp _ 1 24 8))
+    (:jcc :b b15 b50))
+  (:bb b50
+    (:jmp b52))
+  (:bb b51
+    (:jmp b52))
+  (:bb b52
+    (:sub :rsp 18446744073709551488)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _pei386_runtime_relocator :addr 0x140002600 :params () :ret :rax :calls ("__mingw_GetSectionCount" "___chkstk_ms" "do_pseudo_reloc" "restore_modified_sections")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 48)
+    (:mov :eax (m (abs 5368746220) _ 1 0 4))
+    (:test :eax :eax)
+    (:jcc :ne b2 b1))
+  (:bb b1
+    (:mov :eax (m (abs 5368746220) _ 1 0 4))
+    (:add :eax 1)
+    (:mov (m (abs 5368746220) _ 1 0 4) :eax)
+    (:call __mingw_GetSectionCount)
+    (:mov (m :rbp _ 1 -4 4) :eax)
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:movsxd :rdx :eax)
+    (:mov :rax :rdx)
+    (:shl :rax 2)
+    (:add :rax :rdx)
+    (:shl :rax 3)
+    (:add :rax 15)
+    (:shr :rax 4)
+    (:shl :rax 4)
+    (:call ___chkstk_ms)
+    (:sub :rsp :rax)
+    (:lea :rax (m :rsp _ 1 32 8))
+    (:add :rax 15)
+    (:shr :rax 4)
+    (:shl :rax 4)
+    (:mov (m (abs 5368746208) _ 1 0 8) :rax)
+    (:mov (m (abs 5368746216) _ 1 0 4) 0)
+    (:mov :rcx (m (abs 5368730752) _ 1 0 8))
+    (:mov :rdx (m (abs 5368730768) _ 1 0 8))
+    (:mov :rax (m (abs 5368730784) _ 1 0 8))
+    (:mov :r8 :rcx)
+    (:mov :rcx :rax)
+    (:call do_pseudo_reloc)
+    (:call restore_modified_sections)
+    (:jmp b3))
+  (:bb b2
+    (:jmp b3))
+  (:bb b3
+    (:mov :rsp :rbp)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func __mingw_setusermatherr :addr 0x14000271a :params () :ret :rax :calls ("__setusermatherr")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov (m (abs 5368746224) _ 1 0 8) :rax)
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov :rcx :rax)
+    (:call __setusermatherr)
+    (:add :rsp 32)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _fpreset :addr 0x140002f10 :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _ValidateImageBase :addr 0x140002f20 :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:movzx :eax (m :rax _ 1 0 2))
+    (:cmp :ax 23117)
+    (:jcc :e b2 b1))
+  (:bb b1
+    (:mov :eax 0)
+    (:jmp b7))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 60 4))
+    (:movsxd :rdx :eax)
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -16 8) :rax)
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :eax (m :rax _ 1 0 4))
+    (:cmp :eax 17744)
+    (:jcc :e b4 b3))
+  (:bb b3
+    (:mov :eax 0)
+    (:jmp b7))
+  (:bb b4
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:add :rax 24)
+    (:mov (m :rbp _ 1 -24 8) :rax)
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:movzx :eax (m :rax _ 1 0 2))
+    (:cmp :ax 523)
+    (:jcc :e b6 b5))
+  (:bb b5
+    (:mov :eax 0)
+    (:jmp b7))
+  (:bb b6
+    (:mov :eax 1)
+    (:jmp b7))
+  (:bb b7
+    (:add :rsp 32)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _FindPESection :addr 0x140002f9c :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov (m :rbp _ 1 24 8) :rdx)
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov :eax (m :rax _ 1 60 4))
+    (:movsxd :rdx :eax)
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -24 8) :rax)
+    (:mov (m :rbp _ 1 -12 4) 0)
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:movzx :eax (m :rax _ 1 20 2))
+    (:movzx :edx :ax)
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:add :rax :rdx)
+    (:add :rax 24)
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:jmp b5))
+  (:bb b1
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 12 4))
+    (:mov :eax :eax)
+    (:cmp (m :rbp _ 1 24 8) :rax)
+    (:jcc :b b4 b2))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :edx (m :rax _ 1 12 4))
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 8 4))
+    (:add :eax :edx)
+    (:mov :eax :eax)
+    (:cmp (m :rbp _ 1 24 8) :rax)
+    (:jcc :ae b4 b3))
+  (:bb b3
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:jmp b7))
+  (:bb b4
+    (:add (m :rbp _ 1 -12 4) 1)
+    (:add (m :rbp _ 1 -8 8) 40)
+    (:jmp b5))
+  (:bb b5
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:movzx :eax (m :rax _ 1 6 2))
+    (:movzx :eax :ax)
+    (:cmp (m :rbp _ 1 -12 4) :eax)
+    (:jcc :b b1 b6))
+  (:bb b6
+    (:mov :eax 0)
+    (:jmp b7))
+  (:bb b7
+    (:add :rsp 32)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _FindPESectionByName :addr 0x140003035 :params () :ret :rax :calls ("strlen" "_ValidateImageBase" "strncmp")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 64)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov :rcx :rax)
+    (:call strlen)
+    (:cmp :rax 8)
+    (:jcc :be b2 b1))
+  (:bb b1
+    (:mov :eax 0)
+    (:jmp b10))
+  (:bb b2
+    (:mov :rax (m (abs 5368730752) _ 1 0 8))
+    (:mov (m :rbp _ 1 -24 8) :rax)
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov :rcx :rax)
+    (:call _ValidateImageBase)
+    (:test :eax :eax)
+    (:jcc :ne b4 b3))
+  (:bb b3
+    (:mov :eax 0)
+    (:jmp b10))
+  (:bb b4
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov :eax (m :rax _ 1 60 4))
+    (:movsxd :rdx :eax)
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -32 8) :rax)
+    (:mov (m :rbp _ 1 -12 4) 0)
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:movzx :eax (m :rax _ 1 20 2))
+    (:movzx :edx :ax)
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:add :rax :rdx)
+    (:add :rax 24)
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:jmp b8))
+  (:bb b5
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :rdx (m :rbp _ 1 16 8))
+    (:mov :r8d 8)
+    (:mov :rcx :rax)
+    (:call strncmp)
+    (:test :eax :eax)
+    (:jcc :ne b7 b6))
+  (:bb b6
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:jmp b10))
+  (:bb b7
+    (:add (m :rbp _ 1 -12 4) 1)
+    (:add (m :rbp _ 1 -8 8) 40)
+    (:jmp b8))
+  (:bb b8
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:movzx :eax (m :rax _ 1 6 2))
+    (:movzx :eax :ax)
+    (:cmp (m :rbp _ 1 -12 4) :eax)
+    (:jcc :b b5 b9))
+  (:bb b9
+    (:mov :eax 0)
+    (:jmp b10))
+  (:bb b10
+    (:add :rsp 64)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func __mingw_GetSectionForAddress :addr 0x1400030fb :params () :ret :rax :calls ("_ValidateImageBase" "_FindPESection")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 48)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov :rax (m (abs 5368730752) _ 1 0 8))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :rcx :rax)
+    (:call _ValidateImageBase)
+    (:test :eax :eax)
+    (:jcc :ne b2 b1))
+  (:bb b1
+    (:mov :eax 0)
+    (:jmp b3))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:sub :rax (m :rbp _ 1 -8 8))
+    (:mov (m :rbp _ 1 -16 8) :rax)
+    (:mov :rdx (m :rbp _ 1 -16 8))
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :rcx :rax)
+    (:call _FindPESection)
+    (:jmp b3))
+  (:bb b3
+    (:add :rsp 48)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func __mingw_GetSectionCount :addr 0x14000314b :params () :ret :rax :calls ("_ValidateImageBase")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 48)
+    (:mov :rax (m (abs 5368730752) _ 1 0 8))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :rcx :rax)
+    (:call _ValidateImageBase)
+    (:test :eax :eax)
+    (:jcc :ne b2 b1))
+  (:bb b1
+    (:mov :eax 0)
+    (:jmp b3))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 60 4))
+    (:movsxd :rdx :eax)
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -16 8) :rax)
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:movzx :eax (m :rax _ 1 6 2))
+    (:movzx :eax :ax)
+    (:jmp b3))
+  (:bb b3
+    (:add :rsp 48)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _FindPESectionExec :addr 0x14000319b :params () :ret :rax :calls ("_ValidateImageBase")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 64)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov :rax (m (abs 5368730752) _ 1 0 8))
+    (:mov (m :rbp _ 1 -24 8) :rax)
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov :rcx :rax)
+    (:call _ValidateImageBase)
+    (:test :eax :eax)
+    (:jcc :ne b2 b1))
+  (:bb b1
+    (:mov :eax 0)
+    (:jmp b10))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov :eax (m :rax _ 1 60 4))
+    (:movsxd :rdx :eax)
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -32 8) :rax)
+    (:mov (m :rbp _ 1 -12 4) 0)
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:movzx :eax (m :rax _ 1 20 2))
+    (:movzx :edx :ax)
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:add :rax :rdx)
+    (:add :rax 24)
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:jmp b8))
+  (:bb b3
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 36 4))
+    (:and :eax 536870912)
+    (:test :eax :eax)
+    (:jcc :e b7 b4))
+  (:bb b4
+    (:cmp (m :rbp _ 1 16 8) 0)
+    (:jcc :ne b6 b5))
+  (:bb b5
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:jmp b10))
+  (:bb b6
+    (:sub (m :rbp _ 1 16 8) 1)
+    (:jmp b7))
+  (:bb b7
+    (:add (m :rbp _ 1 -12 4) 1)
+    (:add (m :rbp _ 1 -8 8) 40)
+    (:jmp b8))
+  (:bb b8
+    (:mov :rax (m :rbp _ 1 -32 8))
+    (:movzx :eax (m :rax _ 1 6 2))
+    (:movzx :eax :ax)
+    (:cmp (m :rbp _ 1 -12 4) :eax)
+    (:jcc :b b3 b9))
+  (:bb b9
+    (:mov :eax 0)
+    (:jmp b10))
+  (:bb b10
+    (:add :rsp 64)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _GetPEImageBase :addr 0x140003247 :params () :ret :rax :calls ("_ValidateImageBase")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 48)
+    (:mov :rax (m (abs 5368730752) _ 1 0 8))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :rcx :rax)
+    (:call _ValidateImageBase)
+    (:test :eax :eax)
+    (:jcc :ne b2 b1))
+  (:bb b1
+    (:mov :eax 0)
+    (:jmp b3))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:jmp b3))
+  (:bb b3
+    (:add :rsp 48)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _IsNonwritableInCurrentImage :addr 0x14000327b :params () :ret :rax :calls ("_ValidateImageBase" "_FindPESection")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 64)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov :rax (m (abs 5368730752) _ 1 0 8))
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :rcx :rax)
+    (:call _ValidateImageBase)
+    (:test :eax :eax)
+    (:jcc :ne b2 b1))
+  (:bb b1
+    (:mov :eax 0)
+    (:jmp b5))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:sub :rax (m :rbp _ 1 -8 8))
+    (:mov (m :rbp _ 1 -16 8) :rax)
+    (:mov :rdx (m :rbp _ 1 -16 8))
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :rcx :rax)
+    (:call _FindPESection)
+    (:mov (m :rbp _ 1 -24 8) :rax)
+    (:cmp (m :rbp _ 1 -24 8) 0)
+    (:jcc :ne b4 b3))
+  (:bb b3
+    (:mov :eax 0)
+    (:jmp b5))
+  (:bb b4
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov :eax (m :rax _ 1 36 4))
+    (:not :eax)
+    (:shr :eax 31)
+    (:movzx :eax :al)
+    (:jmp b5))
+  (:bb b5
+    (:add :rsp 64)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func __mingw_enum_import_library_names :addr 0x1400032ec :params () :ret :rax :calls ("_ValidateImageBase" "_FindPESection")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 80)
+    (:mov (m :rbp _ 1 16 4) :ecx)
+    (:mov :rax (m (abs 5368730752) _ 1 0 8))
+    (:mov (m :rbp _ 1 -16 8) :rax)
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :rcx :rax)
+    (:call _ValidateImageBase)
+    (:test :eax :eax)
+    (:jcc :ne b2 b1))
+  (:bb b1
+    (:mov :eax 0)
+    (:jmp b14))
+  (:bb b2
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :eax (m :rax _ 1 60 4))
+    (:movsxd :rdx :eax)
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -24 8) :rax)
+    (:mov :rax (m :rbp _ 1 -24 8))
+    (:mov :eax (m :rax _ 1 144 4))
+    (:mov (m :rbp _ 1 -28 4) :eax)
+    (:cmp (m :rbp _ 1 -28 4) 0)
+    (:jcc :ne b4 b3))
+  (:bb b3
+    (:mov :eax 0)
+    (:jmp b14))
+  (:bb b4
+    (:mov :edx (m :rbp _ 1 -28 4))
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:mov :rcx :rax)
+    (:call _FindPESection)
+    (:mov (m :rbp _ 1 -40 8) :rax)
+    (:cmp (m :rbp _ 1 -40 8) 0)
+    (:jcc :ne b6 b5))
+  (:bb b5
+    (:mov :eax 0)
+    (:jmp b14))
+  (:bb b6
+    (:mov :edx (m :rbp _ 1 -28 4))
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:add :rax :rdx)
+    (:mov (m :rbp _ 1 -8 8) :rax)
+    (:cmp (m :rbp _ 1 -8 8) 0)
+    (:jcc :ne b8 b7))
+  (:bb b7
+    (:mov :eax 0)
+    (:jmp b14))
+  (:bb b8
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 4 4))
+    (:test :eax :eax)
+    (:jcc :ne b10 b9))
+  (:bb b9
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 12 4))
+    (:test :eax :eax)
+    (:jcc :e b13 b10))
+  (:bb b10
+    (:cmp (m :rbp _ 1 16 4) 0)
+    (:jcc :g b12 b11))
+  (:bb b11
+    (:mov :rax (m :rbp _ 1 -8 8))
+    (:mov :eax (m :rax _ 1 12 4))
+    (:mov :edx :eax)
+    (:mov :rax (m :rbp _ 1 -16 8))
+    (:add :rax :rdx)
+    (:jmp b14))
+  (:bb b12
+    (:sub (m :rbp _ 1 16 4) 1)
+    (:add (m :rbp _ 1 -8 8) 20)
+    (:jmp b8))
+  (:bb b13
+    (:mov :eax 0)
+    (:jmp b14))
+  (:bb b14
+    (:add :rsp 80)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func ___chkstk_ms :addr 0x1400033d0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rcx)
+    (:push :rax)
+    (:cmp :rax 4096)
+    (:lea :rcx (m :rsp _ 1 24 8))
+    (:jcc :b b2 b1))
+  (:bb b1
+    (:sub :rcx 4096)
+    (:or (m :rcx _ 1 0 8) 0)
+    (:sub :rax 4096)
+    (:cmp :rax 4096)
+    (:jcc :a b1 b2))
+  (:bb b2
+    (:sub :rcx :rax)
+    (:or (m :rcx _ 1 0 8) 0)
+    (:pop :rax)
+    (:pop :rcx)
+    (:ret))
+)
+
+(:func vfprintf :addr 0x140003410 :params () :ret :rax :calls ("__local_stdio_printf_options" "__stdio_common_vfprintf")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 48)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov (m :rbp _ 1 24 8) :rdx)
+    (:mov (m :rbp _ 1 32 8) :r8)
+    (:call __local_stdio_printf_options)
+    (:mov :rax (m :rax _ 1 0 8))
+    (:mov :r8 (m :rbp _ 1 24 8))
+    (:mov :rdx (m :rbp _ 1 16 8))
+    (:mov :rcx (m :rbp _ 1 32 8))
+    (:mov (m :rsp _ 1 32 8) :rcx)
+    (:mov :r9d 0)
+    (:mov :rcx :rax)
+    (:call __stdio_common_vfprintf)
+    (:add :rsp 48)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func printf :addr 0x140003460 :params () :ret :rax :calls ("__acrt_iob_func" "__local_stdio_printf_options" "__stdio_common_vfprintf")
+  (:bb b0
+    (:push :rbp)
+    (:push :rsi)
+    (:push :rbx)
+    (:sub :rsp 64)
+    (:lea :rbp (m :rsp _ 1 64 8))
+    (:mov (m :rbp _ 1 32 8) :rcx)
+    (:mov (m :rbp _ 1 40 8) :rdx)
+    (:mov (m :rbp _ 1 48 8) :r8)
+    (:mov (m :rbp _ 1 56 8) :r9)
+    (:lea :rax (m :rbp _ 1 40 8))
+    (:mov (m :rbp _ 1 -16 8) :rax)
+    (:mov :rbx (m :rbp _ 1 -16 8))
+    (:mov :ecx 1)
+    (:call __acrt_iob_func)
+    (:mov :rsi :rax)
+    (:call __local_stdio_printf_options)
+    (:mov :rax (m :rax _ 1 0 8))
+    (:mov :rdx (m :rbp _ 1 32 8))
+    (:mov (m :rsp _ 1 32 8) :rbx)
+    (:mov :r9d 0)
+    (:mov :r8 :rdx)
+    (:mov :rdx :rsi)
+    (:mov :rcx :rax)
+    (:call __stdio_common_vfprintf)
+    (:mov (m :rbp _ 1 -4 4) :eax)
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:add :rsp 64)
+    (:pop :rbx)
+    (:pop :rsi)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func fprintf :addr 0x1400034d0 :params () :ret :rax :calls ("__local_stdio_printf_options" "__stdio_common_vfprintf")
+  (:bb b0
+    (:push :rbp)
+    (:push :rbx)
+    (:sub :rsp 72)
+    (:lea :rbp (m :rsp _ 1 64 8))
+    (:mov (m :rbp _ 1 32 8) :rcx)
+    (:mov (m :rbp _ 1 40 8) :rdx)
+    (:mov (m :rbp _ 1 48 8) :r8)
+    (:mov (m :rbp _ 1 56 8) :r9)
+    (:lea :rax (m :rbp _ 1 48 8))
+    (:mov (m :rbp _ 1 -16 8) :rax)
+    (:mov :rbx (m :rbp _ 1 -16 8))
+    (:call __local_stdio_printf_options)
+    (:mov :rax (m :rax _ 1 0 8))
+    (:mov :rcx (m :rbp _ 1 40 8))
+    (:mov :rdx (m :rbp _ 1 32 8))
+    (:mov (m :rsp _ 1 32 8) :rbx)
+    (:mov :r9d 0)
+    (:mov :r8 :rcx)
+    (:mov :rcx :rax)
+    (:call __stdio_common_vfprintf)
+    (:mov (m :rbp _ 1 -4 4) :eax)
+    (:mov :eax (m :rbp _ 1 -4 4))
+    (:add :rsp 72)
+    (:pop :rbx)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func __local_stdio_printf_options :addr 0x140003530 :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:mov :rax (const 5368725616))
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func __p___initenv :addr 0x140003540 :params () :ret :rax :calls ()
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:mov :rax (m (abs 5368730832) _ 1 0 8))
+    (:mov :rax (m :rax _ 1 0 8))
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func _amsg_exit :addr 0x140003550 :params () :ret :rax :calls ("__acrt_iob_func" "fprintf" "_exit")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov (m :rbp _ 1 16 4) :ecx)
+    (:mov :ecx 2)
+    (:call __acrt_iob_func)
+    (:mov :rcx :rax)
+    (:mov :edx (m :rbp _ 1 16 4))
+    (:mov :rax (const 5368730672))
+    (:mov :r8d :edx)
+    (:mov :rdx :rax)
+    (:call fprintf)
+    (:mov :ecx 255)
+    (:call _exit)
+    (:ret))
+)
+
+(:func __getmainargs :addr 0x140003590 :params () :ret :rax :calls ("_initialize_narrow_environment" "_configure_narrow_argv" "__p___argc" "__p___argv" "__p__environ" "_set_new_mode")
+  (:bb b0
+    (:push :rbp)
+    (:mov :rbp :rsp)
+    (:sub :rsp 32)
+    (:mov (m :rbp _ 1 16 8) :rcx)
+    (:mov (m :rbp _ 1 24 8) :rdx)
+    (:mov (m :rbp _ 1 32 8) :r8)
+    (:mov (m :rbp _ 1 40 4) :r9d)
+    (:call _initialize_narrow_environment)
+    (:cmp (m :rbp _ 1 40 4) 0)
+    (:jcc :e b2 b1))
+  (:bb b1
+    (:mov :eax 2)
+    (:jmp b3))
+  (:bb b2
+    (:mov :eax 1)
+    (:jmp b3))
+  (:bb b3
+    (:mov :ecx :eax)
+    (:call _configure_narrow_argv)
+    (:call __p___argc)
+    (:mov :edx (m :rax _ 1 0 4))
+    (:mov :rax (m :rbp _ 1 16 8))
+    (:mov (m :rax _ 1 0 4) :edx)
+    (:call __p___argv)
+    (:mov :rdx (m :rax _ 1 0 8))
+    (:mov :rax (m :rbp _ 1 24 8))
+    (:mov (m :rax _ 1 0 8) :rdx)
+    (:call __p__environ)
+    (:mov :rdx (m :rax _ 1 0 8))
+    (:mov :rax (m :rbp _ 1 32 8))
+    (:mov (m :rax _ 1 0 8) :rdx)
+    (:mov :rax (m :rbp _ 1 48 8))
+    (:mov :eax (m :rax _ 1 0 4))
+    (:mov :ecx :eax)
+    (:call _set_new_mode)
+    (:mov :eax 0)
+    (:add :rsp 32)
+    (:pop :rbp)
+    (:ret))
+)
+
+(:func strlen :addr 0x140003610 :params () :ret :rax :calls ("__imp_strlen")
+  (:bb b0
+    (:call __imp_strlen)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func strncmp :addr 0x140003618 :params () :ret :rax :calls ("__imp_strncmp")
+  (:bb b0
+    (:call __imp_strncmp)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func __acrt_iob_func :addr 0x140003620 :params () :ret :rax :calls ("__imp___acrt_iob_func")
+  (:bb b0
+    (:call __imp___acrt_iob_func)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func __p__commode :addr 0x140003628 :params () :ret :rax :calls ("__imp___p__commode")
+  (:bb b0
+    (:call __imp___p__commode)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func __p__fmode :addr 0x140003630 :params () :ret :rax :calls ("__imp___p__fmode")
+  (:bb b0
+    (:call __imp___p__fmode)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func __stdio_common_vfprintf :addr 0x140003638 :params () :ret :rax :calls ("__imp___stdio_common_vfprintf")
+  (:bb b0
+    (:call __imp___stdio_common_vfprintf)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func fflush :addr 0x140003640 :params () :ret :rax :calls ("__imp_fflush")
+  (:bb b0
+    (:call __imp_fflush)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func setvbuf :addr 0x140003648 :params () :ret :rax :calls ("__imp_setvbuf")
+  (:bb b0
+    (:call __imp_setvbuf)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func __p___argc :addr 0x140003650 :params () :ret :rax :calls ("__imp___p___argc")
+  (:bb b0
+    (:call __imp___p___argc)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func __p___argv :addr 0x140003658 :params () :ret :rax :calls ("__imp___p___argv")
+  (:bb b0
+    (:call __imp___p___argv)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func _cexit :addr 0x140003660 :params () :ret :rax :calls ("__imp__cexit")
+  (:bb b0
+    (:call __imp__cexit)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func _configure_narrow_argv :addr 0x140003668 :params () :ret :rax :calls ("__imp__configure_narrow_argv")
+  (:bb b0
+    (:call __imp__configure_narrow_argv)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func _crt_atexit :addr 0x140003670 :params () :ret :rax :calls ("__imp__crt_atexit")
+  (:bb b0
+    (:call __imp__crt_atexit)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func _exit :addr 0x140003678 :params () :ret :rax :calls ("__imp__exit")
+  (:bb b0
+    (:call __imp__exit)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func _initialize_narrow_environment :addr 0x140003680 :params () :ret :rax :calls ("__imp__initialize_narrow_environment")
+  (:bb b0
+    (:call __imp__initialize_narrow_environment)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func __set_app_type :addr 0x140003688 :params () :ret :rax :calls ("__imp___set_app_type")
+  (:bb b0
+    (:call __imp___set_app_type)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func _initterm :addr 0x140003690 :params () :ret :rax :calls ("__imp__initterm")
+  (:bb b0
+    (:call __imp__initterm)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func _initterm_e :addr 0x140003698 :params () :ret :rax :calls ("__imp__initterm_e")
+  (:bb b0
+    (:call __imp__initterm_e)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func _set_invalid_parameter_handler :addr 0x1400036a0 :params () :ret :rax :calls ("__imp__set_invalid_parameter_handler")
+  (:bb b0
+    (:call __imp__set_invalid_parameter_handler)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func abort :addr 0x1400036a8 :params () :ret :rax :calls ("__imp_abort")
+  (:bb b0
+    (:call __imp_abort)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func exit :addr 0x1400036b0 :params () :ret :rax :calls ("__imp_exit")
+  (:bb b0
+    (:call __imp_exit)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func signal :addr 0x1400036b8 :params () :ret :rax :calls ("__imp_signal")
+  (:bb b0
+    (:call __imp_signal)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func __C_specific_handler :addr 0x1400036c0 :params () :ret :rax :calls ("__imp___C_specific_handler")
+  (:bb b0
+    (:call __imp___C_specific_handler)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func memcpy :addr 0x1400036c8 :params () :ret :rax :calls ("__imp_memcpy")
+  (:bb b0
+    (:call __imp_memcpy)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func __setusermatherr :addr 0x1400036d0 :params () :ret :rax :calls ("__imp___setusermatherr")
+  (:bb b0
+    (:call __imp___setusermatherr)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func _configthreadlocale :addr 0x1400036e0 :params () :ret :rax :calls ("__imp__configthreadlocale")
+  (:bb b0
+    (:call __imp__configthreadlocale)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func _set_new_mode :addr 0x1400036f0 :params () :ret :rax :calls ("__imp__set_new_mode")
+  (:bb b0
+    (:call __imp__set_new_mode)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func calloc :addr 0x1400036f8 :params () :ret :rax :calls ("__imp_calloc")
+  (:bb b0
+    (:call __imp_calloc)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func free :addr 0x140003700 :params () :ret :rax :calls ("__imp_free")
+  (:bb b0
+    (:call __imp_free)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func malloc :addr 0x140003708 :params () :ret :rax :calls ("__imp_malloc")
+  (:bb b0
+    (:call __imp_malloc)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func __p__environ :addr 0x140003710 :params () :ret :rax :calls ("__imp___p__environ")
+  (:bb b0
+    (:call __imp___p__environ)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func VirtualQuery :addr 0x140003720 :params () :ret :rax :calls ("__imp_VirtualQuery")
+  (:bb b0
+    (:call __imp_VirtualQuery)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func VirtualProtect :addr 0x140003728 :params () :ret :rax :calls ("__imp_VirtualProtect")
+  (:bb b0
+    (:call __imp_VirtualProtect)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func TlsGetValue :addr 0x140003730 :params () :ret :rax :calls ("__imp_TlsGetValue")
+  (:bb b0
+    (:call __imp_TlsGetValue)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func Sleep :addr 0x140003738 :params () :ret :rax :calls ("__imp_Sleep")
+  (:bb b0
+    (:call __imp_Sleep)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func SetUnhandledExceptionFilter :addr 0x140003740 :params () :ret :rax :calls ("__imp_SetUnhandledExceptionFilter")
+  (:bb b0
+    (:call __imp_SetUnhandledExceptionFilter)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func LoadLibraryA :addr 0x140003748 :params () :ret :rax :calls ("__imp_LoadLibraryA")
+  (:bb b0
+    (:call __imp_LoadLibraryA)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func LeaveCriticalSection :addr 0x140003750 :params () :ret :rax :calls ("__imp_LeaveCriticalSection")
+  (:bb b0
+    (:call __imp_LeaveCriticalSection)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func InitializeCriticalSection :addr 0x140003758 :params () :ret :rax :calls ("__imp_InitializeCriticalSection")
+  (:bb b0
+    (:call __imp_InitializeCriticalSection)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func GetProcAddress :addr 0x140003760 :params () :ret :rax :calls ("__imp_GetProcAddress")
+  (:bb b0
+    (:call __imp_GetProcAddress)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func GetModuleHandleA :addr 0x140003768 :params () :ret :rax :calls ("__imp_GetModuleHandleA")
+  (:bb b0
+    (:call __imp_GetModuleHandleA)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func GetLastError :addr 0x140003770 :params () :ret :rax :calls ("__imp_GetLastError")
+  (:bb b0
+    (:call __imp_GetLastError)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func FreeLibrary :addr 0x140003778 :params () :ret :rax :calls ("__imp_FreeLibrary")
+  (:bb b0
+    (:call __imp_FreeLibrary)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func EnterCriticalSection :addr 0x140003780 :params () :ret :rax :calls ("__imp_EnterCriticalSection")
+  (:bb b0
+    (:call __imp_EnterCriticalSection)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func DeleteCriticalSection :addr 0x140003788 :params () :ret :rax :calls ("__IAT_start__")
+  (:bb b0
+    (:call __IAT_start__)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func main :addr 0x140003790 :params () :ret :rax :calls ("__main" "d_to_f" "i_to_d" "f_to_i" "ld_sum" "ld_mix" "dispatch_call" "dispatch_sparse" "dispatch" "d_dot" "f_sum" "d_mix" "f_mix" "printf")
+  (:bb b0
+    (:push :r15)
+    (:push :r14)
+    (:push :r12)
+    (:push :rbp)
+    (:push :rdi)
+    (:push :rsi)
+    (:push :rbx)
+    (:sub :rsp 368)
+    (:mov128 (m :rsp _ 1 336 16) :xmm6)
+    (:lea :rbx (m :rsp _ 1 192 8))
+    (:xor128 :xmm6 :xmm6)
+    (:lea :r12 (m :rsp _ 1 176 8))
+    (:mov128 (m :rsp _ 1 352 16) :xmm7)
+    (:xor128 :xmm7 :xmm7)
+    (:call __main)
+    (::fld 4 (m (abs 5368729728) _ 1 0 4))
+    (:mov128 :xmm0 (m (abs 5368729728) _ 1 0 16))
+    (:mov :rax (m (abs 5368729760) _ 1 0 8))
+    (:mov128 (m :rsp _ 1 208 16) :xmm0)
+    (:mov128 :xmm0 (m (abs 5368729744) _ 1 0 16))
+    (::fstp 10 (m :rsp _ 1 288 10))
+    (::fld 4 (m (abs 5368729764) _ 1 0 4))
+    (:mov128 (m :rsp _ 1 224 16) :xmm0)
+    (:mov128 :xmm0 (m (abs 5368729776) _ 1 0 16))
+    (::fstp 10 (m :rsp _ 1 304 10))
+    (::fld 4 (m (abs 5368729800) _ 1 0 4))
+    (:mov (m :rsp _ 1 240 8) :rax)
+    (:mov :rax (m (abs 5368729792) _ 1 0 8))
+    (:mov128 (m :rsp _ 1 256 16) :xmm0)
+    (:movsse :xmm0 (m (abs 5368729776) _ 1 0 8))
+    (::fstp 10 (m :rsp _ 1 320 10))
+    (:mov (m :rsp _ 1 272 8) :rax)
+    (:call d_to_f)
+    (:mov :ecx 42)
+    (::f2f64 4 :xmm7 :xmm0)
+    (:call i_to_d)
+    (:movq :r14 :xmm0)
+    (:movsse :xmm0 (m (abs 5368729804) _ 1 0 4))
+    (:call f_to_i)
+    (:lea :rdx (m :rsp _ 1 288 8))
+    (:mov :rcx :rbx)
+    (:mov :r8d 3)
+    (::f2f64 4 :xmm6 :xmm0)
+    (:call ld_sum)
+    (:mov :rdx :r12)
+    (:mov :rcx :rbx)
+    (::fld 10 (m :rsp _ 1 192 10))
+    (:lea :r8 (m :rsp _ 1 160 8))
+    (::fstp 10 (m :rsp _ 1 144 10))
+    (::fld 4 (m (abs 5368729728) _ 1 0 4))
+    (::fstp 10 (m :rsp _ 1 176 10))
+    (::fld 4 (m (abs 5368729732) _ 1 0 4))
+    (::fstp 10 (m :rsp _ 1 160 10))
+    (:call ld_mix)
+    (:mov :edx 7)
+    (:mov :ecx 4)
+    (::fld 10 (m :rsp _ 1 192 10))
+    (::fstp 10 (m :rsp _ 1 128 10))
+    (:call dispatch_call)
+    (:mov :ecx 1000)
+    (:mov :edi :eax)
+    (:call dispatch_sparse)
+    (:mov :ecx 3)
+    (:mov :esi :eax)
+    (:call dispatch)
+    (:mov :r8d 3)
+    (:lea :rdx (m :rsp _ 1 256 8))
+    (:lea :rcx (m :rsp _ 1 224 8))
+    (:mov :ebp :eax)
+    (:call d_dot)
+    (:lea :rcx (m :rsp _ 1 208 8))
+    (:mov :edx 4)
+    (:movq :r15 :xmm0)
+    (:call f_sum)
+    (:xor128 :xmm4 :xmm4)
+    (:movsse :xmm1 (m (abs 5368729808) _ 1 0 8))
+    (::f2f64 4 :xmm4 :xmm0)
+    (:movsse :xmm0 (m (abs 5368729744) _ 1 0 8))
+    (:movsse (m :rsp _ 1 120 8) :xmm4)
+    (:call d_mix)
+    (:movsse :xmm2 (m (abs 5368729740) _ 1 0 4))
+    (:movsse :xmm1 (m (abs 5368729732) _ 1 0 4))
+    (:movsse (m :rsp _ 1 112 8) :xmm0)
+    (:movsse :xmm0 (m (abs 5368729728) _ 1 0 4))
+    (:call f_mix)
+    (::fld 10 (m :rsp _ 1 128 10))
+    (:mov (m :rsp _ 1 88 8) :r14)
+    (:xor128 :xmm1 :xmm1)
+    (:mov (m :rsp _ 1 72 8) :r12)
+    (::f2f64 4 :xmm1 :xmm0)
+    (:mov :rcx (const 5368729680))
+    (:movq :rdx :xmm1)
+    (:mov (m :rsp _ 1 64 8) :rbx)
+    (:mov :r9 (m :rsp _ 1 120 8))
+    (::fstp 10 (m :rsp _ 1 192 10))
+    (:mov :r8 (m :rsp _ 1 112 8))
+    (::fld 10 (m :rsp _ 1 144 10))
+    (:movq :xmm3 :r9)
+    (:mov (m :rsp _ 1 56 4) :edi)
+    (:movq :xmm2 :r8)
+    (:mov (m :rsp _ 1 48 4) :esi)
+    (:mov (m :rsp _ 1 40 4) :ebp)
+    (:mov (m :rsp _ 1 32 8) :r15)
+    (:movsse (m :rsp _ 1 96 8) :xmm7)
+    (:movsse (m :rsp _ 1 80 8) :xmm6)
+    (::fstp 10 (m :rsp _ 1 176 10))
+    (:call printf)
+    (:mov128 :xmm6 (m :rsp _ 1 336 16))
+    (:mov128 :xmm7 (m :rsp _ 1 352 16))
+    (:add :rsp 368)
+    (:pop :rbx)
+    (:xor :eax :eax)
+    (:pop :rsi)
+    (:pop :rdi)
+    (:pop :rbp)
+    (:pop :r12)
+    (:pop :r14)
+    (:pop :r15)
+    (:ret))
+)
+
+(:func register_frame_ctor :addr 0x140003a10 :params () :ret :rax :calls ("__gcc_register_frame")
+  (:bb b0
+    (:call __gcc_register_frame)
+    (:ret))
+  (:bb b1
+    (:ret))
+)

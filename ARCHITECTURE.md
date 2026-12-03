@@ -75,6 +75,12 @@ LIFT ──────► S-expression IR  ──► VM (исполнение)
 - Поток: `jmp`, `jcc` (16 условий), `cmovcc`, `setcc`, `call`, `ret`, `push/pop`, хвостовые вызовы
 - Адресация: `[base+index*scale+disp]`, rip-relative → `(:abs VA)`, `gs:`/`fs:` → окно TEB
 - Служебное: `cpuid`, `rdtsc`, `xgetbv`, `int 0x29` (fastfail), `prefetch*`, `int3` (паддинг)
+- **SSE-арифметика**: `addss/subss/mulss/divss/sqrtss/min/max`, `addsd/subsd/mulsd/divsd`,
+  `cvtsi2ss/sd`, `cvttss2si/sd`, `cvtss2sd/cvtsd2ss`, `ucomiss/ucomisd`, `andps/orps/xorpd`
+- **x87 (long double)**: стек из 8 значений, `fld/fild/fstp/fistp`, `faddp/fmulp/fsubp/fsubrp/fdivp/fdivrp`,
+  `fadd/fmul/fsub/fdiv st,st(i)`, `fxch`, `fldz/fld1/fchs/fabs/fsqrt`, `fcomip`, TBYTE (80 бит)
+- **switch-таблицы**: `lea rX,[table]; movsxd rY,[rX+rY*4]; add rY,rX; jmp rY` распознаётся,
+  таблица читается из образа, цели становятся базовыми блоками, в IR — `(:switch :rax 0x.. bN ...)`
 
 Всё это имеет три независимые реализации семантики: Python-VM, C-эмиттер и
 эталонный нативный код — они сверяются между собой.
@@ -86,7 +92,7 @@ LIFT ──────► S-expression IR  ──► VM (исполнение)
 | `jmp reg` (jump table диспетчер) | 1 функция помечена gap; VM на нём остановится |
 | Векторная арифметика (addps, mulps, AVX) | только перемещения 128 бит, не вычисления |
 | x87 / long double | не лифтится |
-| Обработка исключений (SEH, `.pdata` unwind) | не восстанавливается; функции с `__try` лифтятся, но поведение при исключении не моделируется |
+| Обработка исключений (SEH) | `UNWIND_INFO` разбирается и считается (notepad: 78 кадров), но обработчики **не исполняются** — исключение в VM не разворачивает стек |
 | Внешние вызовы | заглушки, возвращающие 0; IAT-имена сохранены в `:calls` |
 | TEB | окно 0x8000, значения не инициализированы как в реальном потоке |
 | Многопоточность, TLS-колбэки, CRT-инициализация | вне модели |

@@ -94,7 +94,7 @@ def seed_vm(vm, pe):
 
 
 def vm_run(vm, fn, args):
-    vm.regs = {r: 0 for r in x86.GPR64}
+    vm.regs = {r: 0 for r in x86.ALLREGS}
     vm.flags = {k: 0 for k in vm.flags}
     vm.steps = 0
     vm.regs["rsp"] = vmmod.STACK_TOP - 8

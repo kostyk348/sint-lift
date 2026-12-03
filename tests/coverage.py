@@ -50,6 +50,7 @@ def main(path):
     print("format:      PE32+ image base 0x%x, %d sections" % (pe.image_base, len(pe.sections)))
     print("functions:   %d in .pdata, %d disassembled instructions" % (total_pdata, len(insns)))
     print("imports:     %d (%d IAT slots resolved)" % (len(pe.imports), len(pe.iat)))
+    print("SEH frames:  %d (.pdata unwind handlers; not executed, see ARCHITECTURE)" % len(pe.unwind))
     print("lifted:      %d/%d functions (%.1f%%), %d/%d instructions (%.1f%%)"
           % (len(lifted), total_pdata, 100.0 * len(lifted) / max(1, total_pdata),
              lifted_insns, total_insns, 100.0 * lifted_insns / max(1, total_insns)))

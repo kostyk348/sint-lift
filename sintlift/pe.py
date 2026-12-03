@@ -60,6 +60,7 @@ class PE:
         self.iat.update({self.image_base + slot: name for slot, name in self.delay_imports})
         self.imports = self.imports + self.delay_imports
         self.functions = self._pdata()
+        self.unwind = self._unwind_flags()
 
     # --- helpers ---
     def rva2off(self, rva):
@@ -170,6 +171,29 @@ class PE:
                 out.append((self.image_base + begin, self.image_base + end))
         out.sort()
         return out
+
+    def _unwind_flags(self):
+        """begin_va -> UNWIND_INFO flags (1=EHANDLER, 2=UHANDLER, 4=CHAININFO)."""
+        out = {}
+        if len(self.dirs) < 4 or not self.dirs[3][0]:
+            return out
+        rva, size = self.dirs[3]
+        off = self.rva2off(rva)
+        for i in range(size // 12):
+            begin, end, unwind = struct.unpack_from("<III", self.data, off + i * 12)
+            if not begin or not unwind:
+                continue
+            try:
+                uoff = self.rva2off(unwind)
+            except ValueError:
+                continue
+            flags = (self.data[uoff] >> 3) & 0x1F
+            if flags:
+                out[self.image_base + begin] = flags
+        return out
+
+    def seh_functions(self):
+        return sorted(self.unwind)
 
     def strings(self, minlen=5, sections=(".rdata", ".data", ".text", ".rsrc")):
         out = []

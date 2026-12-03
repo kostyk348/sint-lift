@@ -154,7 +154,7 @@ def run_vm(mod, fn_name, meta, vectors):
     results = []
     m = vmmod.VM(mod)
     for args in vectors:
-        m.regs = {r: 0 for r in x86.GPR64}
+        m.regs = {r: 0 for r in x86.ALLREGS}
         m.flags = {k: 0 for k in m.flags}
         m.steps = 0
         a = list(args) + [0] * (4 - len(args))

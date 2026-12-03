@@ -25,6 +25,9 @@ GPR8 = ["al", "bl", "cl", "dl", "sil", "dil", "bpl", "spl",
         "r8b", "r9b", "r10b", "r11b", "r12b", "r13b", "r14b", "r15b"]
 GPR8H = ["ah", "bh", "ch", "dh"]
 
+XMM = ["xmm%d" % i for i in range(16)]
+ALLREGS = GPR64 + XMM
+
 REGINFO = {}
 for _i in range(16):
     REGINFO["xmm%d" % _i] = ("xmm%d" % _i, 16, 0)
@@ -189,6 +192,9 @@ def parse_operand(tok, insn_addr):
         body = t[1:-1]
         return parse_mem(body, width if width else 8, insn_addr)
     low = t.lower()
+    stm = re.match(r"^st(?:\((\d)\))?$", low)
+    if stm:
+        return Reg(low, "st%d" % (int(stm.group(1)) if stm.group(1) else 0), 10, 0)
     if low in REGINFO:
         p, w, hi = REGINFO[low]
         return Reg(low, p, w, hi)
@@ -336,12 +342,36 @@ CMOV = {"cmove": "e", "cmovz": "e", "cmovne": "ne", "cmovnz": "ne",
         "cmovp": "p", "cmovnp": "np"}
 
 ALU2 = {"add", "sub", "and", "or", "xor", "adc", "sbb"}
+
+SSE_ARITH = {"addss": (4, "fadd"), "subss": (4, "fsub"), "mulss": (4, "fmul"),
+             "divss": (4, "fdiv"), "addsd": (8, "fadd"), "subsd": (8, "fsub"),
+             "mulsd": (8, "fmul"), "divsd": (8, "fdiv"),
+             "sqrtss": (4, "fsqrt"), "sqrtsd": (8, "fsqrt"),
+             "minss": (4, "fmin"), "maxss": (4, "fmax"),
+             "minsd": (8, "fmin"), "maxsd": (8, "fmax")}
+SSE_CVT = {"cvtsi2ss": (4, "si2f"), "cvtsi2sd": (8, "si2f"),
+           "cvttss2si": (4, "f2si"), "cvttsd2si": (8, "f2si"),
+           "cvtss2si": (4, "f2si"), "cvtsd2si": (8, "f2si"),
+           "cvtss2sd": (4, "f2f64"), "cvtsd2ss": (8, "f2f32")}
+SSE_CMP = {"ucomiss": 4, "comiss": 4, "ucomisd": 8, "comisd": 8}
+SSE_BIT = {"andps": "and128", "andpd": "and128", "orps": "or128",
+           "orpd": "or128", "xorpd": "xor128"}
+X87_MEM = {"fld": "fld", "fstp": "fstp", "fst": "fst", "fild": "fild",
+           "fistp": "fistp", "fist": "fist"}
+X87_REG = {"fldz": "fldz", "fld1": "fld1", "fxch": "fxch", "faddp": "faddp",
+           "fmulp": "fmulp", "fsubp": "fsubp", "fsubrp": "fsubrp",
+           "fdivp": "fdivp", "fdivrp": "fdivrp", "fadd": "fadd-st",
+           "fmul": "fmul-st", "fsub": "fsub-st", "fdiv": "fdiv-st",
+           "fchs": "fchs", "fabs": "fabs", "fsqrt": "fsqrt-st",
+           "fcomip": "fcomip", "fucomip": "fucomip", "fnstsw": "fnstsw",
+           "fldcw": "fldcw", "fnstcw": "fnstcw", "ffree": "ffree"}
 SHIFTS = {"shl", "sal", "shr", "sar", "rol", "ror"}
 
 
 def insn_kind(insn):
     m = insn.mnem
-    if m in ("nop", "endbr64", "endbr32", "pause", "int3", "hlt"):
+    if m in ("nop", "endbr64", "endbr32", "pause", "int3", "hlt",
+             "fninit", "finit", "fnclex", "fclex", "fwait", "wait", "fnop"):
         return "nop"
     if m == "ret" or m.startswith("ret"):
         return "ret"
@@ -363,6 +393,20 @@ def insn_kind(insn):
         return "mov"
     if m in ("movups", "movaps", "movdqa", "movdqu", "movdqa64", "movdqu64", "movapd", "movupd"):
         return "mov128"
+    if m in SSE_ARITH:
+        return "ssearith"
+    if m in SSE_CVT:
+        return "ssecvt"
+    if m in SSE_CMP:
+        return "ssecmp"
+    if m in SSE_BIT:
+        return "ssebit"
+    if m in X87_MEM:
+        return "x87mem"
+    if m in X87_REG:
+        return "x87reg"
+    if m == "leave":
+        return "leave"
     if m in ("xorps", "xorpd", "pxor"):
         return "xor128"
     if m in ("movzx", "movzb", "movzw"):

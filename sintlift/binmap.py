@@ -239,6 +239,7 @@ def build_map_pe(pe, objdump_text, binary_path, max_strings=400):
             "failed": sum(1 for f in fmeta if f["lift"] != "ok"),
             "instructions": sum(f["insns"] for f in fmeta),
             "imports": len(pe.imports),
+            "seh": len(getattr(pe, "unwind", {})),
             "strings": len(strings),
         },
     }

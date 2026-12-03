@@ -39,7 +39,8 @@ TEB_BASE = 0x8000     # emulated TEB window inside the lifted address space
 class Block:
     addr: int
     ops: list = field(default_factory=list)
-    term: str = "fall"            # "fall" | "jmp" | "jcc" | "ret"
+    term: str = "fall"            # "fall" | "jmp" | "jcc" | "ret" | "switch"
+    cases: list = field(default_factory=list)   # [(target_addr, bid), ...]
     target_addr: int | None = None
     fthrough_addr: int | None = None
     cond: str | None = None
@@ -106,12 +107,50 @@ def tr(op, insn=None):
 
 # --- CFG ---------------------------------------------------------------------
 
-def build_cfg(insns):
+def prescan_switch_targets(insns, ctx):
+    """Find `jmp reg` dispatch tables before block construction.
+
+    The table targets must become basic-block leaders, otherwise the CFG never
+    contains the case bodies and the switch cannot be resolved.
+    """
+    import struct as _s
+    pe = (ctx or {}).get("pe")
+    out = {}
+    if pe is None:
+        return out
+    for i, ins in enumerate(insns):
+        if ins.mnem != "jmp" or not ins.ops or not isinstance(ins.ops[0], Reg):
+            continue
+        for j in range(max(0, i - 10), i):
+            prev = insns[j]
+            if prev.mnem == "lea" and len(prev.ops) == 2 and isinstance(prev.ops[1], Mem):
+                m = prev.ops[1]
+                if not m.rip:
+                    continue
+                table = (prev.addr + (prev.length or 0) + m.disp) & ((1 << 64) - 1)
+                targets = []
+                for k in range(512):
+                    try:
+                        off = pe.rva2off((table + k * 4) - pe.image_base)
+                        delta = _s.unpack_from("<i", pe.data, off)[0]
+                    except Exception:
+                        break
+                    targets.append((table + delta) & ((1 << 64) - 1))
+                if targets:
+                    out[ins.addr] = targets
+                break
+    return out
+
+
+def build_cfg(insns, extra_leaders=()):
     """Split into basic blocks; targets stay addresses until finalize()."""
     if not insns:
         raise LiftError("empty function")
     idx_of = {ins.addr: i for i, ins in enumerate(insns)}
     leaders = {0}
+    for a in extra_leaders:
+        if a in idx_of:
+            leaders.add(idx_of[a])
     for i, ins in enumerate(insns):
         k = insn_kind(ins)
         if k in ("jcc", "jmp"):
@@ -158,6 +197,54 @@ def _lift_one_raw(ins, fn, ctx=None):
         if ins.target is None:
             raise LiftError("jcc without target at 0x%x" % ins.addr)
         return [["jcc", ":" + x86.JCC[m], ins.target]]
+    if k == "ssearith":
+        w, opname = x86.SSE_ARITH[m]
+        dst, src = ins.ops
+        return [[":" + opname, w, tr(dst, ins), tr(src, ins)]]
+    if k == "ssecvt":
+        w, opname = x86.SSE_CVT[m]
+        dst, src = ins.ops
+        return [[":" + opname, w, tr(dst, ins), tr(src, ins)]]
+    if k == "ssecmp":
+        w = x86.SSE_CMP[m]
+        a, b = ins.ops
+        return [["ucomis", w, tr(a, ins), tr(b, ins)]]
+    if k == "ssebit":
+        dst, src = ins.ops
+        return [[":" + x86.SSE_BIT[m], tr(dst, ins), tr(src, ins)]]
+    if k == "x87mem":
+        op = ins.ops[0]
+        if isinstance(op, Reg) and op.name.startswith("st"):
+            i = _x87_index(op)
+            tag = {"fld": "fld-st", "fst": "fst-st", "fstp": "fstp-st"}.get(m, "fld-st")
+            return [[":" + tag, i]]
+        w = getattr(op, "width", 10) or 10
+        if m in ("fild", "fistp", "fist") and w in (0, 8):
+            w = 4
+        return [[":" + x86.X87_MEM[m], w, tr(op, ins)]]
+    if k == "x87reg":
+        name = x86.X87_REG[m]
+        if m in ("fldz", "fld1", "fchs", "fabs", "fsqrt", "fnstsw", "fldcw", "fnstcw", "ffree"):
+            if m == "fnstsw":
+                return [["fnstsw", tr(ins.ops[0], ins)] if ins.ops else ["fnstsw", 0]]
+            if m in ("fldcw", "fnstcw", "ffree"):
+                return [["nop"]]
+            return [[":" + name]]
+        if m == "fxch":
+            i = 1
+            if ins.ops and isinstance(ins.ops[0], x86.Reg):
+                i = _x87_index(ins.ops[0])
+            return [["fxch", i]]
+        # the stack index is whichever operand is written as st(i):
+        #   fmul st, st(2)      -> 2      fdivrp st(1), st -> 1
+        idx = 0
+        for o in ins.ops:
+            if isinstance(o, x86.Reg) and o.name.startswith("st") and any(c.isdigit() for c in o.name):
+                idx = _x87_index(o)
+                break
+        return [[":" + name, idx]]
+    if k == "leave":
+        return [["leave"]]
     if k == "mov128":
         dst, src = ins.ops
         return [["mov128", tr(dst, ins), tr(src, ins)]]
@@ -281,6 +368,48 @@ def _lift_one_raw(ins, fn, ctx=None):
     raise LiftError("unsupported instruction at 0x%x: %s" % (ins.addr, ins.text))
 
 
+def _table_addr(block, ctx):
+    """Static resolution of `jmp reg` through the classic relative table.
+
+        lea  rX,[rip+TABLE] ; movsxd rY,[rX+rY*4] ; add rY,rX ; jmp rY
+
+    Reading the table straight from the image makes this a fact, not a guess.
+    """
+    import struct as _s
+    pe = (ctx or {}).get("pe")
+    if pe is None:
+        return []
+    base = None
+    for op in block.ops:
+        if not isinstance(op, list) or len(op) < 3:
+            continue
+        # lea rX,[rip+T]  or  mov rX, (:const T)   (lea is lifted to a constant)
+        if op[0] in (":lea", ":mov"):
+            src = op[2]
+            if isinstance(src, list) and src and src[0] == "const":
+                base = src[1]
+            elif isinstance(src, list) and src and src[0] == "m" and isinstance(src[1], list):
+                base = src[1][1]
+    if base is None:
+        return []
+    out = []
+    for i in range(512):
+        try:
+            off = pe.rva2off((base + i * 4) - pe.image_base)
+            delta = _s.unpack_from("<i", pe.data, off)[0]
+        except Exception:
+            break
+        out.append((base + delta) & ((1 << 64) - 1))
+    return out
+
+
+def _x87_index(reg):
+    """st(3) / st3 / st -> index."""
+    name = reg.name if hasattr(reg, "name") else str(reg)
+    digits = "".join(c for c in name if c.isdigit())
+    return int(digits) if digits else 0
+
+
 def _indirect_target(ins, ctx):
     """Resolve `call/jmp QWORD PTR [rip+X]` via IAT, else via a static pointer."""
     if not ctx or not ins.ops:
@@ -312,7 +441,11 @@ def _lift_one(ins, fn, ctx=None):
 
 
 def lift_function(name, insns, ctx=None):
-    raw = build_cfg(insns)
+    sw = prescan_switch_targets(insns, ctx)
+    extra = set()
+    for tg in sw.values():
+        extra.update(tg)
+    raw = build_cfg(insns, extra)
     fn = Func(name, insns[0].addr, [], n_insns=len(insns))
     by_addr = {b.addr: b for b in raw}
 
@@ -324,8 +457,13 @@ def lift_function(name, insns, ctx=None):
             if last and last[0].lstrip(":") in ("ret", "jmp", "jcc", "jmp-ind"):
                 b.term = last[0].lstrip(":")
                 if b.term == "jmp-ind":
-                    b.term = "ret"
-                    b.ops.append([":ret"])
+                    addrs = _table_addr(b, ctx)
+                    if addrs:
+                        b.term = "switch"
+                        b.cases = addrs
+                    else:
+                        b.term = "ret"
+                        b.ops.append([":ret"])
                     break
                 if b.term == "jmp":
                     b.target_addr = last[1]
@@ -348,6 +486,11 @@ def lift_function(name, insns, ctx=None):
             tgt = by_addr.get(b.target_addr)
             if tgt is not None:
                 stack.append(tgt)
+        elif b.term == "switch":
+            for a in b.cases:
+                t = by_addr.get(a)
+                if t is not None:
+                    stack.append(t)
         elif b.term not in ("ret",):
             nxt = by_addr.get(b.insns[-1].addr + b.insns[-1].length)
             if nxt is not None:
@@ -360,6 +503,19 @@ def lift_function(name, insns, ctx=None):
         b.bid = i
     addr_to_bid = {b.addr: b.bid for b in kept}
     fn.blocks = kept
+    for b in kept:
+        if b.term == "switch":
+            mapped = [(a, addr_to_bid[a]) for a in b.cases if a in addr_to_bid]
+            if mapped:
+                b.cases = mapped
+                # the indirect jump is now an explicit switch
+                b.ops = [op for op in b.ops
+                         if not (isinstance(op, list) and op and op[0] == ":jmp-ind")]
+            else:
+                b.term = "ret"
+                b.cases = []
+                b.ops.append([":ret"])
+                fn.gaps.append("unresolved jump table at 0x%x" % b.addr)
     for b in kept:
         if b.term == "fall":
             nxt = by_addr.get(b.insns[-1].addr + b.insns[-1].length)
@@ -375,7 +531,8 @@ def lift_function(name, insns, ctx=None):
             if b.target_addr not in addr_to_bid:
                 # tail call: jmp <other function> == call + ret
                 tgt = b.target_addr or 0
-                name = "sub_%X" % tgt
+                sym = getattr(b.insns[-1], "target_sym", None) if b.insns else None
+                name = (sym.split("+")[0] if sym else "sub_%X" % tgt)
                 if b.ops and isinstance(b.ops[-1], list) and b.ops[-1][0].lstrip(":") == "jmp":
                     b.ops.pop()
                 b.ops.append([":call", name])
@@ -485,6 +642,14 @@ def func_ir(fn):
             out.append("    " + _dump(op))
         if b.term == "ret":
             out.append("    (:ret))")
+        elif b.term == "switch":
+            reg = "rax"
+            for op in reversed(b.ops):
+                if isinstance(op, list) and op and op[0] == ":jmp-ind":
+                    reg = str(op[1]).lstrip(":")
+                    break
+            cases = " ".join("0x%x b%d" % (a, bid) for a, bid in b.cases)
+            out.append("    (:switch :%s %s))" % (reg, cases))
         elif b.term == "jmp":
             out.append("    (:jmp b%d))" % b.target)
         elif b.term == "jcc":
