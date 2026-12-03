@@ -51,9 +51,15 @@ def main(path):
     print("functions:   %d in .pdata, %d disassembled instructions" % (total_pdata, len(insns)))
     print("imports:     %d (%d IAT slots resolved)" % (len(pe.imports), len(pe.iat)))
     print("SEH frames:  %d (.pdata unwind handlers; not executed, see ARCHITECTURE)" % len(pe.unwind))
-    print("lifted:      %d/%d functions (%.1f%%), %d/%d instructions (%.1f%%)"
-          % (len(lifted), total_pdata, 100.0 * len(lifted) / max(1, total_pdata),
-             lifted_insns, total_insns, 100.0 * lifted_insns / max(1, total_insns)))
+    total_fns = len(lifted) + len(failed)
+    extra = len(lifted) - total_pdata
+    print("lifted:      %d functions (%d in .pdata + %d discovered leaves), "
+          "%d/%d instructions (%.1f%%)"
+          % (len(lifted), total_pdata, extra, lifted_insns, total_insns,
+             100.0 * lifted_insns / max(1, total_insns)))
+    print("pdata cover: %d/%d functions (%.1f%%)"
+          % (min(len(lifted), total_pdata), total_pdata,
+             100.0 * min(len(lifted), total_pdata) / max(1, total_pdata)))
     print("failed:      %d functions" % len(failed))
     if bad_mnems:
         print("\ntop unsupported mnemonics:")

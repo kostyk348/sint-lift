@@ -684,6 +684,22 @@ def lift_module(objdump_text, base=0, ctx=None):
     return lifted, failed, funcs, order
 
 
+def _slice_function(insns, addrs, start, known_starts, limit=800):
+    """Instructions of a function that has no .pdata entry (leaf/CRT helper)."""
+    import bisect
+    lo = bisect.bisect_left(addrs, start)
+    if lo >= len(insns) or insns[lo].addr != start:
+        return []
+    out = []
+    for ins in insns[lo:lo + limit]:
+        if out and ins.addr in known_starts:
+            break
+        out.append(ins)
+        if insn_kind(ins) == "ret":
+            break
+    return out
+
+
 def lift_binary(pe, objdump_text, ctx=None):
     """Lift a symbol-less PE using .pdata function ranges (release binaries).
 
@@ -697,6 +713,30 @@ def lift_binary(pe, objdump_text, ctx=None):
     ctx.setdefault("iat", getattr(pe, "iat", {}))
     ctx.setdefault("pe", pe)
     lifted, failed, names = [], [], []
+
+    # called targets that have no .pdata record (leaf helpers, CRT internals):
+    # lift them too, otherwise those calls fall through to a zero stub
+    known_starts = {b for b, _e in pe.functions}
+    covered = list(pe.functions)
+    extra = []
+    for ins in insns:
+        if ins.mnem.startswith("call") and ins.target:
+            t = ins.target
+            if t in known_starts or any(b <= t < e for b, e in covered) or t in extra:
+                continue
+            extra.append(t)
+    for t in extra:
+        sl = _slice_function(insns, addrs, t, known_starts)
+        if len(sl) < 2:
+            continue
+        known_starts.add(t)
+        try:
+            fn = lift_function("sub_%X" % t, sl, ctx)
+            lifted.append(fn)
+            names.append((t, fn.name))
+        except LiftError:
+            pass
+
     for begin, end in pe.functions:
         lo = bisect.bisect_left(addrs, begin)
         hi = bisect.bisect_left(addrs, end)

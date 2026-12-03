@@ -243,6 +243,66 @@ GUEST = {
     "_malloc_base": _malloc, "operator new": _malloc,
 }
 
+def _initterm(hi, vm, args):
+    """Walk a .CRT$XCU-style array of function pointers and call each one.
+
+    Returning 0 here would silently skip every static initialiser, so the real
+    callbacks are executed through the VM's address dispatcher.
+    """
+    start, end = args[0], args[1]
+    called = 0
+    addr = start
+    while addr < end and called < 4096:
+        fnptr = vm.rd(["m", ["abs", addr], "_", 1, 0, 8])
+        if fnptr:
+            name = vm.func_at(fnptr)
+            if name is None:
+                hi.missing["initterm@%#x" % fnptr] = "unlifted initialiser"
+            else:
+                vm.call(name, [0, 0, 0, 0])
+                called += 1
+        addr += 8
+    return called
+
+
+def _initterm_e(hi, vm, args):
+    _initterm(hi, vm, args)
+    return 0        # 0 = "no initialiser failed"
+
+
+def _heap_create(hi, vm, args):
+    return 0x1000
+
+
+def _heap_alloc(hi, vm, args):
+    return hi.g_alloc(args[2] or 1)
+
+
+def _heap_free(hi, vm, args):
+    return 1
+
+
+def _get_process_heap(hi, vm, args):
+    return 0x1001
+
+
+def _tls_alloc(hi, vm, args):
+    idx = getattr(hi, "tls_next", 0)
+    hi.tls_next = idx + 1
+    return idx + 1
+
+
+def _tls_set(hi, vm, args):
+    if not hasattr(hi, "tls"):
+        hi.tls = {}
+    hi.tls[args[0]] = args[1]
+    return 1
+
+
+def _tls_get(hi, vm, args):
+    return getattr(hi, "tls", {}).get(args[0], 0)
+
+
 def _c_specific_handler(hi, vm, args):
     return 1            # EXCEPTION_CONTINUE_SEARCH
 
@@ -256,6 +316,15 @@ def _rtl_unwind(hi, vm, args):
 
 
 HOST = {
+    "_initterm": _initterm,
+    "_initterm_e": _initterm_e,
+    "heapcreate": _heap_create,
+    "heapalloc": _heap_alloc,
+    "heapfree": _heap_free,
+    "getprocessheap": _get_process_heap,
+    "tlsalloc": _tls_alloc,
+    "tlssetvalue": _tls_set,
+    "tlsgetvalue": _tls_get,
     "c_specific_handler": _c_specific_handler,
     "_c_specific_handler": _c_specific_handler,
     "raiseexception": _raise_exception,

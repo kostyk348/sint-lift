@@ -1,5 +1,664 @@
 (:module :arch "x86-64" :abi "win64" :base 0x0 :image_base 0x140000000 :source "notepad.exe")
 
+(:func sub_140028010 :addr 0x140028010 :params () :ret :rax :calls ("sub_1400274E0")
+  (:bb b0
+    (:call sub_1400274E0)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func sub_1400016F4 :addr 0x1400016f4 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :rax (const 5368925376))
+    (:ret))
+)
+
+(:func sub_140001704 :addr 0x140001704 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :rax (const 5368925384))
+    (:ret))
+)
+
+(:func sub_140002964 :addr 0x140002964 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__set_app_type" "api-ms-win-crt-private-l1-1-0.dll!_o__set_fmode" "api-ms-win-crt-private-l1-1-0.dll!_o__set_new_mode" "api-ms-win-crt-private-l1-1-0.dll!_o_exit" "api-ms-win-crt-private-l1-1-0.dll!_o_free" "api-ms-win-crt-private-l1-1-0.dll!_o_malloc" "api-ms-win-crt-private-l1-1-0.dll!_o_terminate" "api-ms-win-crt-private-l1-1-0.dll!__CxxFrameHandler3" "api-ms-win-crt-private-l1-1-0.dll!__current_exception" "api-ms-win-crt-private-l1-1-0.dll!__current_exception_context" "api-ms-win-crt-string-l1-1-0.dll!memset" "api-ms-win-crt-private-l1-1-0.dll!_CxxThrowException")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__set_app_type)
+    (:ret))
+)
+
+(:func sub_140002068 :addr 0x140002068 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax 16384)
+    (:ret))
+)
+
+(:func sub_140002970 :addr 0x140002970 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__set_fmode" "api-ms-win-crt-private-l1-1-0.dll!_o__set_new_mode" "api-ms-win-crt-private-l1-1-0.dll!_o_exit" "api-ms-win-crt-private-l1-1-0.dll!_o_free" "api-ms-win-crt-private-l1-1-0.dll!_o_malloc" "api-ms-win-crt-private-l1-1-0.dll!_o_terminate" "api-ms-win-crt-private-l1-1-0.dll!__CxxFrameHandler3" "api-ms-win-crt-private-l1-1-0.dll!__current_exception" "api-ms-win-crt-private-l1-1-0.dll!__current_exception_context" "api-ms-win-crt-string-l1-1-0.dll!memset" "api-ms-win-crt-private-l1-1-0.dll!_CxxThrowException")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__set_fmode)
+    (:ret))
+)
+
+(:func sub_14000205C :addr 0x14000205c :params () :ret :rax :calls ()
+  (:bb b0
+    (:xor :eax :eax)
+    (:ret))
+)
+
+(:func sub_140002898 :addr 0x140002898 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o___p__commode" "api-ms-win-crt-private-l1-1-0.dll!_o___std_exception_copy" "api-ms-win-crt-private-l1-1-0.dll!_o___std_exception_destroy" "api-ms-win-crt-private-l1-1-0.dll!_o___stdio_common_vswprintf" "api-ms-win-crt-private-l1-1-0.dll!_o__callnewh" "api-ms-win-crt-private-l1-1-0.dll!_o__cexit" "api-ms-win-crt-private-l1-1-0.dll!_o__configthreadlocale" "api-ms-win-crt-private-l1-1-0.dll!_o__configure_wide_argv" "api-ms-win-crt-private-l1-1-0.dll!_o__crt_atexit" "api-ms-win-crt-private-l1-1-0.dll!_o__exit" "api-ms-win-crt-private-l1-1-0.dll!_o__get_wide_winmain_command_line" "api-ms-win-crt-private-l1-1-0.dll!_o__initialize_onexit_table" "api-ms-win-crt-private-l1-1-0.dll!_o__initialize_wide_environment" "api-ms-win-crt-private-l1-1-0.dll!_o__invalid_parameter_noinfo" "api-ms-win-crt-private-l1-1-0.dll!_o__purecall" "api-ms-win-crt-private-l1-1-0.dll!_o__register_onexit_function" "api-ms-win-crt-private-l1-1-0.dll!_o__seh_filter_exe")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o___p__commode)
+    (:ret))
+)
+
+(:func sub_140002050 :addr 0x140002050 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax 1)
+    (:ret))
+)
+
+(:func sub_1400028EC :addr 0x1400028ec :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__configure_wide_argv" "api-ms-win-crt-private-l1-1-0.dll!_o__crt_atexit" "api-ms-win-crt-private-l1-1-0.dll!_o__exit" "api-ms-win-crt-private-l1-1-0.dll!_o__get_wide_winmain_command_line" "api-ms-win-crt-private-l1-1-0.dll!_o__initialize_onexit_table" "api-ms-win-crt-private-l1-1-0.dll!_o__initialize_wide_environment" "api-ms-win-crt-private-l1-1-0.dll!_o__invalid_parameter_noinfo" "api-ms-win-crt-private-l1-1-0.dll!_o__purecall" "api-ms-win-crt-private-l1-1-0.dll!_o__register_onexit_function" "api-ms-win-crt-private-l1-1-0.dll!_o__seh_filter_exe")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__configure_wide_argv)
+    (:ret))
+)
+
+(:func sub_140002074 :addr 0x140002074 :params () :ret :rax :calls ("api-ms-win-core-interlocked-l1-1-0.dll!InitializeSListHead")
+  (:bb b0
+    (:mov :rcx (const 5368926864))
+    (:call api-ms-win-core-interlocked-l1-1-0.dll!InitializeSListHead)
+    (:ret))
+)
+
+(:func sub_1400028E0 :addr 0x1400028e0 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__configthreadlocale")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__configthreadlocale)
+    (:ret))
+)
+
+(:func sub_140002088 :addr 0x140002088 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :al 1)
+    (:ret))
+)
+
+(:func sub_140002928 :addr 0x140002928 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__initialize_wide_environment" "api-ms-win-crt-private-l1-1-0.dll!_o__invalid_parameter_noinfo" "api-ms-win-crt-private-l1-1-0.dll!_o__purecall" "api-ms-win-crt-private-l1-1-0.dll!_o__register_onexit_function" "api-ms-win-crt-private-l1-1-0.dll!_o__seh_filter_exe")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__initialize_wide_environment)
+    (:ret))
+)
+
+(:func sub_1400022A8 :addr 0x1400022a8 :params () :ret :rax :calls ("sub_14000205C")
+  (:bb b0
+    (:call sub_14000205C)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func sub_14000230C :addr 0x14000230c :params () :ret :rax :calls ("api-ms-win-core-errorhandling-l1-1-0.dll!SetUnhandledExceptionFilter")
+  (:bb b0
+    (:mov :rcx (const 5368718112))
+    (:call api-ms-win-core-errorhandling-l1-1-0.dll!SetUnhandledExceptionFilter)
+    (:ret))
+)
+
+(:func sub_140002868 :addr 0x140002868 :params () :ret :rax :calls ("api-ms-win-crt-runtime-l1-1-0.dll!_initterm_e" "api-ms-win-crt-runtime-l1-1-0.dll!_c_exit" "api-ms-win-crt-runtime-l1-1-0.dll!_register_thread_local_exe_atexit_callback" "api-ms-win-crt-private-l1-1-0.dll!__C_specific_handler")
+  (:bb b0
+    (:call api-ms-win-crt-runtime-l1-1-0.dll!_initterm_e)
+    (:ret))
+)
+
+(:func sub_14000285C :addr 0x14000285c :params () :ret :rax :calls ("api-ms-win-crt-runtime-l1-1-0.dll!_initterm")
+  (:bb b0
+    (:call api-ms-win-crt-runtime-l1-1-0.dll!_initterm)
+    (:ret))
+)
+
+(:func sub_1400020D0 :addr 0x1400020d0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :rax (const 5368932040))
+    (:ret))
+)
+
+(:func sub_1400020E0 :addr 0x1400020e0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :rax (const 5368932032))
+    (:ret))
+)
+
+(:func sub_140002880 :addr 0x140002880 :params () :ret :rax :calls ("api-ms-win-crt-runtime-l1-1-0.dll!_register_thread_local_exe_atexit_callback" "api-ms-win-crt-private-l1-1-0.dll!__C_specific_handler")
+  (:bb b0
+    (:call api-ms-win-crt-runtime-l1-1-0.dll!_register_thread_local_exe_atexit_callback)
+    (:ret))
+)
+
+(:func sub_140002910 :addr 0x140002910 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__get_wide_winmain_command_line" "api-ms-win-crt-private-l1-1-0.dll!_o__initialize_onexit_table")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__get_wide_winmain_command_line)
+    (:ret))
+)
+
+(:func sub_1400028D4 :addr 0x1400028d4 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__cexit")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__cexit)
+    (:ret))
+)
+
+(:func sub_140002874 :addr 0x140002874 :params () :ret :rax :calls ("api-ms-win-crt-runtime-l1-1-0.dll!_c_exit")
+  (:bb b0
+    (:call api-ms-win-crt-runtime-l1-1-0.dll!_c_exit)
+    (:ret))
+)
+
+(:func sub_140002988 :addr 0x140002988 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o_exit" "api-ms-win-crt-private-l1-1-0.dll!_o_free" "api-ms-win-crt-private-l1-1-0.dll!_o_malloc" "api-ms-win-crt-private-l1-1-0.dll!_o_terminate" "api-ms-win-crt-private-l1-1-0.dll!__CxxFrameHandler3" "api-ms-win-crt-private-l1-1-0.dll!__current_exception" "api-ms-win-crt-private-l1-1-0.dll!__current_exception_context" "api-ms-win-crt-string-l1-1-0.dll!memset" "api-ms-win-crt-private-l1-1-0.dll!_CxxThrowException")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o_exit)
+    (:ret))
+)
+
+(:func sub_140002904 :addr 0x140002904 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__exit")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__exit)
+    (:ret))
+)
+
+(:func sub_1400025CC :addr 0x1400025cc :params () :ret :rax :calls ()
+  (:bb b0
+    (:xor :eax :eax)
+    (:cmp (m (abs 5368923232) _ 1 0 4) :eax)
+    (:setcc :ne :al)
+    (:ret))
+)
+
+(:func sub_14000291C :addr 0x14000291c :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__initialize_onexit_table")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__initialize_onexit_table)
+    (:ret))
+)
+
+(:func sub_1400028F8 :addr 0x1400028f8 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__crt_atexit")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__crt_atexit)
+    (:ret))
+)
+
+(:func sub_14000294C :addr 0x14000294c :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__register_onexit_function" "api-ms-win-crt-private-l1-1-0.dll!_o__seh_filter_exe")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__register_onexit_function)
+    (:ret))
+)
+
+(:func sub_1400020F0 :addr 0x1400020f0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:and (m (abs 5368926880) _ 1 0 4) 0)
+    (:ret))
+)
+
+(:func sub_1400029DC :addr 0x1400029dc :params () :ret :rax :calls ("api-ms-win-crt-string-l1-1-0.dll!memset" "api-ms-win-crt-private-l1-1-0.dll!_CxxThrowException")
+  (:bb b0
+    (:call api-ms-win-crt-string-l1-1-0.dll!memset)
+    (:ret))
+)
+
+(:func sub_1400029C4 :addr 0x1400029c4 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!__current_exception" "api-ms-win-crt-private-l1-1-0.dll!__current_exception_context")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!__current_exception)
+    (:ret))
+)
+
+(:func sub_1400029D0 :addr 0x1400029d0 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!__current_exception_context")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!__current_exception_context)
+    (:ret))
+)
+
+(:func sub_1400029AC :addr 0x1400029ac :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o_terminate" "api-ms-win-crt-private-l1-1-0.dll!__CxxFrameHandler3")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o_terminate)
+    (:ret))
+)
+
+(:func sub_1400028C8 :addr 0x1400028c8 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__callnewh")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__callnewh)
+    (:ret))
+)
+
+(:func sub_1400029A0 :addr 0x1400029a0 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o_malloc")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o_malloc)
+    (:ret))
+)
+
+(:func sub_1400028A4 :addr 0x1400028a4 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o___std_exception_copy" "api-ms-win-crt-private-l1-1-0.dll!_o___std_exception_destroy" "api-ms-win-crt-private-l1-1-0.dll!_o___stdio_common_vswprintf")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o___std_exception_copy)
+    (:ret))
+)
+
+(:func sub_1400028B0 :addr 0x1400028b0 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o___std_exception_destroy" "api-ms-win-crt-private-l1-1-0.dll!_o___stdio_common_vswprintf")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o___std_exception_destroy)
+    (:ret))
+)
+
+(:func sub_1400025E0 :addr 0x1400025e0 :params () :ret :rax :calls ("sub_140002994")
+  (:bb b0
+    (:call sub_140002994)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func sub_140002674 :addr 0x140002674 :params () :ret :rax :calls ()
+  (:bb b0
+    (:and (m :rcx _ 1 16 8) 0)
+    (:mov :rax (const 5368883160))
+    (:mov (m :rcx _ 1 8 8) :rax)
+    (:mov :rax (const 5368877104))
+    (:mov (m :rcx _ 1 0 8) :rax)
+    (:mov :rax :rcx)
+    (:ret))
+)
+
+(:func sub_1400029E8 :addr 0x1400029e8 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_CxxThrowException")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_CxxThrowException)
+    (:ret))
+)
+
+(:func sub_1400026DC :addr 0x1400026dc :params () :ret :rax :calls ()
+  (:bb b0
+    (:and (m :rcx _ 1 16 8) 0)
+    (:mov :rax (const 5368883176))
+    (:mov (m :rcx _ 1 8 8) :rax)
+    (:mov :rax (const 5368877128))
+    (:mov (m :rcx _ 1 0 8) :rax)
+    (:mov :rax :rcx)
+    (:ret))
+)
+
+(:func sub_1400028BC :addr 0x1400028bc :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o___stdio_common_vswprintf")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o___stdio_common_vswprintf)
+    (:ret))
+)
+
+(:func sub_140005CC0 :addr 0x140005cc0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax 2147942634)
+    (:mov :edx :ecx)
+    (:cmp :ecx :eax)
+    (:jcc :g b24 b1))
+  (:bb b1
+    (:jcc :e b23 b2))
+  (:bb b2
+    (:mov :eax 2147942487)
+    (:cmp :ecx :eax)
+    (:jcc :g b15 b3))
+  (:bb b3
+    (:jcc :e b14 b4))
+  (:bb b4
+    (:cmp :ecx 2147500037)
+    (:jcc :e b13 b5))
+  (:bb b5
+    (:cmp :ecx 2147942401)
+    (:jcc :e b12 b6))
+  (:bb b6
+    (:cmp :ecx 2147942402)
+    (:jcc :e b11 b7))
+  (:bb b7
+    (:cmp :ecx 2147942403)
+    (:jcc :e b10 b8))
+  (:bb b8
+    (:cmp :ecx 2147942414)
+    (:jcc :ne b41 b9))
+  (:bb b9
+    (:mov :edx 3221225495)
+    (:jmp b52))
+  (:bb b10
+    (:mov :edx 3221225530)
+    (:jmp b52))
+  (:bb b11
+    (:mov :edx 3221225524)
+    (:jmp b52))
+  (:bb b12
+    (:mov :edx 3221225474)
+    (:jmp b52))
+  (:bb b13
+    (:mov :edx 3221225473)
+    (:jmp b52))
+  (:bb b14
+    (:mov :edx 3221225485)
+    (:jmp b52))
+  (:bb b15
+    (:cmp :edx 2147942512)
+    (:jcc :e b22 b16))
+  (:bb b16
+    (:cmp :edx 2147942522)
+    (:jcc :e b21 b17))
+  (:bb b17
+    (:cmp :edx 2147942523)
+    (:jcc :e b20 b18))
+  (:bb b18
+    (:cmp :edx 2147942526)
+    (:jcc :ne b41 b19))
+  (:bb b19
+    (:mov :edx 3221225781)
+    (:jmp b52))
+  (:bb b20
+    (:mov :edx 3221225523)
+    (:jmp b52))
+  (:bb b21
+    (:mov :edx 3221225507)
+    (:jmp b52))
+  (:bb b22
+    (:mov :edx 3221225599)
+    (:jmp b52))
+  (:bb b23
+    (:mov :edx 2147483653)
+    (:jmp b52))
+  (:bb b24
+    (:mov :eax 2147943550)
+    (:cmp :edx :eax)
+    (:jcc :g b37 b25))
+  (:bb b25
+    (:jcc :e b36 b26))
+  (:bb b26
+    (:cmp :edx 2147942934)
+    (:jcc :e b35 b27))
+  (:bb b27
+    (:cmp :edx 2147942974)
+    (:jcc :e b34 b28))
+  (:bb b28
+    (:cmp :edx 2147942982)
+    (:jcc :e b33 b29))
+  (:bb b29
+    (:cmp :edx 2147942983)
+    (:jcc :e b32 b30))
+  (:bb b30
+    (:cmp :edx 2147943026)
+    (:jcc :ne b41 b31))
+  (:bb b31
+    (:mov :edx 3221226099)
+    (:jmp b52))
+  (:bb b32
+    (:mov :edx 3221225827)
+    (:jmp b52))
+  (:bb b33
+    (:mov :edx 3221225825)
+    (:jmp b52))
+  (:bb b34
+    (:mov :edx 3221225509)
+    (:jmp b52))
+  (:bb b35
+    (:mov :edx 3221225621)
+    (:jmp b52))
+  (:bb b36
+    (:mov :edx 3221225561)
+    (:jmp b52))
+  (:bb b37
+    (:cmp :edx 2147943692)
+    (:jcc :e b51 b38))
+  (:bb b38
+    (:cmp :edx 2147943759)
+    (:jcc :e b50 b39))
+  (:bb b39
+    (:cmp :edx 2147943865)
+    (:jcc :e b49 b40))
+  (:bb b40
+    (:test :edx :edx)
+    (:jcc :e b48 b41))
+  (:bb b41
+    (::bt :edx 28)
+    (:jcc :ae b43 b42))
+  (:bb b42
+    (::btr :edx 28)
+    (:jmp b52))
+  (:bb b43
+    (:mov :eax :edx)
+    (:mov :ecx 536805376)
+    (:and :eax :ecx)
+    (:cmp :eax 458752)
+    (:jcc :ne b45 b44))
+  (:bb b44
+    (:movzx :ecx :dx)
+    (:mov :eax :ecx)
+    (:mov :edx :ecx)
+    (:or :eax 3221684224)
+    (:test :ecx :ecx)
+    (:cmov :ne :edx :eax)
+    (:jmp b52))
+  (:bb b45
+    (:mov :eax :edx)
+    (:and :eax :ecx)
+    (:cmp :eax 589824)
+    (:jcc :ne b50 b46))
+  (:bb b46
+    (:test :edx :edx)
+    (:jcc :le b52 b47))
+  (:bb b47
+    (:movzx :edx :dx)
+    (:or :edx 3221815296)
+    (:jmp b52))
+  (:bb b48
+    (:xor :edx :edx)
+    (:jmp b52))
+  (:bb b49
+    (:mov :edx 3221266563)
+    (:jmp b52))
+  (:bb b50
+    (:mov :edx 3221225701)
+    (:jmp b52))
+  (:bb b51
+    (:mov :edx 3221226539)
+    (:jmp b52))
+  (:bb b52
+    (:mov :eax :edx)
+    (:ret))
+)
+
+(:func sub_1400030DC :addr 0x1400030dc :params () :ret :rax :calls ("sub_140003624")
+  (:bb b0
+    (:call sub_140003624)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func sub_140006D20 :addr 0x140006d20 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov (m (abs 5368927196) _ 1 0 4) :ecx)
+    (:mov :eax 1)
+    (:ret))
+)
+
+(:func sub_140006E9C :addr 0x140006e9c :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov (m (abs 5368927408) _ 1 0 4) :ecx)
+    (:mov :eax 1)
+    (::xadd (m (abs 5368927448) _ 1 0 4) :eax)
+    (:inc :eax)
+    (:ret))
+)
+
+(:func sub_1400091D4 :addr 0x1400091d4 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :ecx 7)
+    (:trap)
+    (:ret))
+)
+
+(:func sub_1400039E4 :addr 0x1400039e4 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov (m :rcx _ 1 0 4) 262144)
+    (:xor :edx :edx)
+    (:mov (m :rcx _ 1 4 1) 1)
+    (:mov (m :rcx _ 1 8 1) :dl)
+    (:mov (m :rcx _ 1 56 2) :dx)
+    (:mov (m :rcx _ 1 58 1) :dl)
+    (:lea :eax (m :rdx _ 1 4 8))
+    (:mov (m :rcx _ 1 6 2) :ax)
+    (:mov (m :rcx _ 1 16 8) :rax)
+    (:mov (m :rcx _ 1 24 8) :rdx)
+    (:mov (m :rcx _ 1 32 8) :rdx)
+    (:mov (m :rcx _ 1 40 8) :rdx)
+    (:mov (m :rcx _ 1 48 8) :rdx)
+    (:mov (m :rcx _ 1 70 2) :ax)
+    (:mov :rax :rcx)
+    (:mov (m :rcx _ 1 64 4) 262144)
+    (:mov (m :rcx _ 1 68 1) 1)
+    (:mov (m :rcx _ 1 72 1) 2)
+    (:mov (m :rcx _ 1 88 8) :rdx)
+    (:mov (m :rcx _ 1 96 8) :rdx)
+    (:mov (m :rcx _ 1 104 8) :rdx)
+    (:mov (m :rcx _ 1 112 8) :rdx)
+    (:mov (m :rcx _ 1 80 8) 8)
+    (:mov (m :rcx _ 1 120 2) :dx)
+    (:mov (m :rcx _ 1 122 1) :dl)
+    (:mov (m :rcx _ 1 128 4) 262144)
+    (:mov (m :rcx _ 1 132 1) 1)
+    (:mov (m :rcx _ 1 134 2) :dx)
+    (:mov (m :rcx _ 1 136 1) 1)
+    (:mov (m :rcx _ 1 152 8) :rdx)
+    (:mov (m :rcx _ 1 160 8) :rdx)
+    (:mov (m :rcx _ 1 168 8) :rdx)
+    (:mov (m :rcx _ 1 176 8) :rdx)
+    (:mov (m :rcx _ 1 144 8) :rdx)
+    (:mov (m :rcx _ 1 184 2) :dx)
+    (:mov (m :rcx _ 1 186 1) :dl)
+    (:ret))
+)
+
+(:func sub_140001C84 :addr 0x140001c84 :params () :ret :rax :calls ("sub_1400025E0")
+  (:bb b0
+    (:call sub_1400025E0)
+    (:ret))
+  (:bb b1
+    (:ret))
+)
+
+(:func sub_140002934 :addr 0x140002934 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__invalid_parameter_noinfo" "api-ms-win-crt-private-l1-1-0.dll!_o__purecall")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__invalid_parameter_noinfo)
+    (:ret))
+)
+
+(:func sub_1400274A0 :addr 0x1400274a0 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!memcmp" "api-ms-win-crt-private-l1-1-0.dll!memcpy" "api-ms-win-crt-private-l1-1-0.dll!memmove")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!memcmp)
+    (:ret))
+)
+
+(:func sub_140006E7C :addr 0x140006e7c :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov (m (abs 5368927480) _ 1 0 4) :ecx)
+    (:mov :eax 1)
+    (::xadd (m (abs 5368927400) _ 1 0 4) :eax)
+    (:inc :eax)
+    (:ret))
+)
+
+(:func sub_140006D00 :addr 0x140006d00 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov (m (abs 5368927188) _ 1 0 4) :ecx)
+    (:mov :eax 1)
+    (::xadd (m (abs 5368927404) _ 1 0 4) :eax)
+    (:inc :eax)
+    (:ret))
+)
+
+(:func sub_1400274B8 :addr 0x1400274b8 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!memmove")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!memmove)
+    (:ret))
+)
+
+(:func sub_1400274AC :addr 0x1400274ac :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!memcpy")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!memcpy)
+    (:ret))
+)
+
+(:func sub_14000B320 :addr 0x14000b320 :params () :ret :rax :calls ("api-ms-win-core-errorhandling-l1-1-0.dll!RaiseException")
+  (:bb b0
+    (:xor :r9d :r9d)
+    (:xor :r8d :r8d)
+    (:lea :edx (m :r9 _ 1 1 8))
+    (:call api-ms-win-core-errorhandling-l1-1-0.dll!RaiseException)
+    (:ret))
+)
+
+(:func sub_14000BF34 :addr 0x14000bf34 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :rax (m :rdx _ 1 0 8))
+    (:mov (m :rcx _ 1 0 8) :rax)
+    (:mov :rax :rcx)
+    (:and (m :rdx _ 1 0 8) 0)
+    (:ret))
+)
+
+(:func sub_140011ABC :addr 0x140011abc :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :r9 :rcx)
+    (:test :r8d :r8d)
+    (:jcc :e b3 b1))
+  (:bb b1
+    (:sub :r9 :rdx)
+    (:mov :r10d :r8d)
+    (:jmp b2))
+  (:bb b2
+    (:movzx :ecx (m :rdx _ 1 0 2))
+    (:mov :eax 256)
+    (:movzx :r8d (m :rdx _ 1 1 1))
+    (:imul :ecx :eax)
+    (:add :r8w :cx)
+    (:mov (m :r9 :rdx 1 0 2) :r8w)
+    (:lea :rdx (m :rdx _ 1 2 8))
+    (:sub :r10 1)
+    (:jcc :ne b2 b3))
+  (:bb b3
+    (:ret))
+)
+
+(:func sub_140027494 :addr 0x140027494 :params () :ret :rax :calls ("api-ms-win-crt-string-l1-1-0.dll!wcscmp")
+  (:bb b0
+    (:call api-ms-win-crt-string-l1-1-0.dll!wcscmp)
+    (:ret))
+)
+
+(:func sub_140024DF4 :addr 0x140024df4 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax (m (abs 5368931968) _ 1 0 4))
+    (:test :eax :eax)
+    (:jcc :e b5 b1))
+  (:bb b1
+    (:test :ecx :ecx)
+    (:jcc :ns b5 b2))
+  (:bb b2
+    (:cmp :eax :ecx)
+    (:jcc :e b4 b3))
+  (:bb b3
+    (:cmp :eax 4294967295)
+    (:jcc :ne b5 b4))
+  (:bb b4
+    (:jmp b5))
+  (:bb b5
+    (:ret))
+)
+
+(:func sub_14000288C :addr 0x14000288c :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!__C_specific_handler")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!__C_specific_handler)
+    (:ret))
+)
+
+(:func sub_140002958 :addr 0x140002958 :params () :ret :rax :calls ("api-ms-win-crt-private-l1-1-0.dll!_o__seh_filter_exe")
+  (:bb b0
+    (:call api-ms-win-crt-private-l1-1-0.dll!_o__seh_filter_exe)
+    (:ret))
+)
+
 (:func sub_140001008 :addr 0x140001008 :params () :ret :rax :calls ("sub_1400012DC" "sub_1400019F0")
   (:bb b0
     (:mov :r11 :rsp)
