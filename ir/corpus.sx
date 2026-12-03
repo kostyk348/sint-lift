@@ -1,0 +1,198 @@
+(:module :arch "x86-64" :abi "win64" :base 0x0 :image_base 0x0 :source "corpus.c")
+
+(:func add3 :addr 0x0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:add :rcx :rdx)
+    (:lea :rax (m :rcx :r8 1 0 8))
+    (:ret))
+)
+
+(:func mul_add :addr 0x10 :params () :ret :rax :calls ()
+  (:bb b0
+    (:imul :rcx :rdx)
+    (:lea :rax (m :rcx :r8 1 0 8))
+    (:ret))
+)
+
+(:func clamp64 :addr 0x20 :params () :ret :rax :calls ()
+  (:bb b0
+    (:cmp :rcx :r8)
+    (:mov :rax :rdx)
+    (:cmov :le :r8 :rcx)
+    (:cmp :rcx :rdx)
+    (:cmov :ge :rax :r8)
+    (:ret))
+)
+
+(:func popcount32 :addr 0x40 :params () :ret :rax :calls ()
+  (:bb b0
+    (:xor :eax :eax)
+    (:test :ecx :ecx)
+    (:jcc :e b4 b1))
+  (:bb b1
+    (:jmp b2))
+  (:bb b2
+    (:mov :edx :ecx)
+    (:and :edx 1)
+    (:add :eax :edx)
+    (:shr :ecx 1)
+    (:jcc :ne b2 b3))
+  (:bb b3
+    (:ret))
+  (:bb b4
+    (:ret))
+)
+
+(:func max3 :addr 0x70 :params () :ret :rax :calls ()
+  (:bb b0
+    (:cmp :rdx :r8)
+    (:mov :rax :rcx)
+    (:cmov :l :rdx :r8)
+    (:cmp :rdx :rcx)
+    (:cmov :ge :rax :rdx)
+    (:ret))
+)
+
+(:func sign_scale :addr 0x90 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :rax :rcx)
+    (:lea :rdx (m :rcx :rcx 2 0 8))
+    (:neg :rax)
+    (:add :rax :rax)
+    (:test :rcx :rcx)
+    (:cmov :ns :rax :rdx)
+    (:ret))
+)
+
+(:func crc32_step :addr 0xb0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax :ecx)
+    (:mov :ecx 8)
+    (:xor :eax :edx)
+    (:jmp b1))
+  (:bb b1
+    (:mov :edx :eax)
+    (:shr :eax 1)
+    (:and :edx 1)
+    (:neg :edx)
+    (:and :edx 3988292384)
+    (:xor :eax :edx)
+    (:sub :ecx 1)
+    (:jcc :ne b1 b2))
+  (:bb b2
+    (:ret))
+)
+
+(:func sum_to :addr 0xe0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :r8d :ecx)
+    (:test :ecx :ecx)
+    (:jcc :le b6 b1))
+  (:bb b1
+    (:xor :edx :edx)
+    (:and :r8d 1)
+    (:lea :ecx (m :rcx _ 1 1 8))
+    (:mov :eax 1)
+    (:jcc :e b4 b2))
+  (:bb b2
+    (:mov :eax 2)
+    (:mov :edx 1)
+    (:cmp :eax :ecx)
+    (:jcc :e b5 b3))
+  (:bb b3
+    (:jmp b4))
+  (:bb b4
+    (:lea :edx (m :rdx :rax 2 1 8))
+    (:add :eax 2)
+    (:cmp :eax :ecx)
+    (:jcc :ne b4 b5))
+  (:bb b5
+    (:mov :eax :edx)
+    (:ret))
+  (:bb b6
+    (:xor :edx :edx)
+    (:mov :eax :edx)
+    (:ret))
+)
+
+(:func absdiff :addr 0x130 :params () :ret :rax :calls ()
+  (:bb b0
+    (:sub :rcx :rdx)
+    (:mov :rax :rcx)
+    (:neg :rax)
+    (:cmov :s :rax :rcx)
+    (:ret))
+)
+
+(:func rotl32 :addr 0x140 :params () :ret :rax :calls ()
+  (:bb b0
+    (:mov :eax :ecx)
+    (:mov :ecx :edx)
+    (:rol :eax :cl)
+    (:ret))
+)
+
+(:func byteswap16 :addr 0x150 :params () :ret :rax :calls ()
+  (:bb b0
+    (:rol :cx 8)
+    (:movzx :eax :cx)
+    (:ret))
+)
+
+(:func fib :addr 0x160 :params () :ret :rax :calls ()
+  (:bb b0
+    (:test :ecx :ecx)
+    (:jcc :le b6 b1))
+  (:bb b1
+    (:mov :eax 1)
+    (:xor :edx :edx)
+    (:jmp b4))
+  (:bb b2
+    (:jmp b3))
+  (:bb b3
+    (:mov :eax :r8d)
+    (:jmp b4))
+  (:bb b4
+    (:lea :r8d (m :rdx :rax 1 0 8))
+    (:mov :edx :eax)
+    (:sub :ecx 1)
+    (:jcc :ne b3 b5))
+  (:bb b5
+    (:ret))
+  (:bb b6
+    (:xor :eax :eax)
+    (:ret))
+)
+
+(:func sum_array :addr 0x190 :params () :ret :rax :calls ()
+  (:bb b0
+    (:test :edx :edx)
+    (:jcc :le b4 b1))
+  (:bb b1
+    (:mov :edx :edx)
+    (:xor :eax :eax)
+    (:lea :r8 (m :rcx :rdx 4 0 8))
+    (:jmp b2))
+  (:bb b2
+    (:movsxd :rdx (m :rcx _ 1 0 4))
+    (:add :rcx 4)
+    (:add :rax :rdx)
+    (:cmp :rcx :r8)
+    (:jcc :ne b2 b3))
+  (:bb b3
+    (:ret))
+  (:bb b4
+    (:xor :eax :eax)
+    (:ret))
+)
+
+(:func stack_math :addr 0x1c0 :params () :ret :rax :calls ()
+  (:bb b0
+    (:lea :rax (m :rcx :rdx 1 0 8))
+    (:mov :r8 :rcx)
+    (:imul :rcx :rdx)
+    (:sub :r8 :rdx)
+    (:xor :rax :r8)
+    (:add :rax :rcx)
+    (:ret))
+)

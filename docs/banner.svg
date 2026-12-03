@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#a3e635"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <g stroke="#1f2937" stroke-width="1">
+    <path d="M0 80h1200M0 160h1200M0 240h1200"/>
+    <path d="M300 0v320M600 0v320M900 0v320"/>
+  </g>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#e5e7eb">
+    <text x="64" y="126" font-size="30" fill="#94a3b8">mov rcx,rdx   lea rax,[rcx+r8*1]   ret</text>
+    <text x="64" y="176" font-size="52" font-weight="700">SINT</text>
+    <text x="206" y="176" font-size="52" font-weight="700" fill="url(#accent)">LIFT</text>
+    <text x="64" y="222" font-size="24" fill="#cbd5e1">ASM → S-expression IR → VM / C</text>
+    <text x="64" y="262" font-size="20" fill="#94a3b8">notepad.exe: 386/386 functions · 37 188/37 188 instructions · gcc -c OK</text>
+  </g>
+  <g font-family="ui-monospace, monospace" font-size="23">
+    <text x="64" y="70" fill="#22d3ee">(:func sub_140001B28</text>
+    <text x="330" y="70" fill="#e5e7eb">:params (:rcx)</text>
+    <text x="520" y="70" fill="#a3e635">:ret :rax)</text>
+  </g>
+</svg>

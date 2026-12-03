@@ -1,0 +1,23 @@
+{
+  "source": "corpus/corpus.c",
+  "build": ["-O2", "-g", "-fno-asynchronous-unwind-tables", "-fno-stack-protector"],
+  "vectors": 64,
+  "functions": {
+    "add3":        {"params": ["i64", "i64", "i64"], "ret": "i64"},
+    "mul_add":     {"params": ["i64", "i64", "i64"], "ret": "i64"},
+    "clamp64":     {"params": ["i64", "i64", "i64"], "ret": "i64"},
+    "popcount32":  {"params": ["u32"], "ret": "u32"},
+    "max3":        {"params": ["i64", "i64", "i64"], "ret": "i64"},
+    "sign_scale":  {"params": ["i64"], "ret": "i64"},
+    "crc32_step":  {"params": ["u32", "u32"], "ret": "u32"},
+    "sum_to":      {"params": ["i32"], "ret": "i32", "ranges": [[0, 2000]]},
+    "absdiff":     {"params": ["i64", "i64"], "ret": "i64"},
+    "rotl32":      {"params": ["u32", "u32"], "ret": "u32"},
+    "byteswap16":  {"params": ["i64"], "ret": "i64"},
+    "fib":         {"params": ["i32"], "ret": "i32", "ranges": [[0, 60]]},
+    "sum_array":   {"params": ["ptr", "i32"], "ret": "i64",
+                    "ptr": {"arg": 0, "len_arg": 1, "elem": "i32"},
+                    "ranges": [[0, 2147483647], [0, 16]]},
+    "stack_math":  {"params": ["i64", "i64"], "ret": "i64"}
+  }
+}

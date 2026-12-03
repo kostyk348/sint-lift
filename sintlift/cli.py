@@ -1,0 +1,261 @@
+"""sintlift command line: lift, map, run, test, hot, repl."""
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+
+from . import binmap, cemit, ir as irmod, lift, vm as vmmod, x86
+
+GCC = r"C:\Users\Lab\Documents\toolchains\winlibs\mingw64\bin\gcc.exe"
+OBJDUMP = r"C:\Users\Lab\Documents\toolchains\winlibs\mingw64\bin\objdump.exe"
+
+
+def sh(*args, cwd=None, quiet=True):
+    p = subprocess.run(args, capture_output=True, text=True, cwd=cwd)
+    if p.returncode != 0:
+        raise SystemExit("command failed: %s\n%s" % (" ".join(args), p.stderr[:3000]))
+    return p.stdout
+
+
+def objdump_disasm(binary):
+    return sh(OBJDUMP, "-d", "-M", "intel", "--no-show-raw-insn", binary)
+
+
+def cmd_lift(args):
+    text = objdump_disasm(args.binary)
+    base = args.base or 0
+    lifted, failed, raw, order = lift.lift_module(text, base=base)
+    src = lift.module_ir(lifted, base=base, source=os.path.basename(args.binary))
+    out = args.output or os.path.splitext(args.binary)[0] + ".sx"
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(src)
+    n_insns = sum(f.n_insns for f in lifted)
+    print("lifted %d/%d functions (%d instructions) -> %s"
+          % (len(lifted), len(order), n_insns, out))
+    for f in failed:
+        print("  FAILED %-20s %s" % (f.name, f.error))
+    return 0 if not failed or not args.strict else 1
+
+
+def cmd_map(args):
+    binary = args.binary
+    raw = open(binary, "rb").read()
+    m, lifted, failed = binmap.build_map(
+        objdump_disasm(binary),
+        sh(OBJDUMP, "-h", binary),
+        sh(OBJDUMP, "-t", binary),
+        sh(OBJDUMP, "-p", binary),
+        os.path.basename(binary), raw, base=args.base or 0,
+        max_strings=args.max_strings)
+    js = args.json or os.path.splitext(binary)[0] + ".map.json"
+    sx = args.sx or os.path.splitext(binary)[0] + ".map.sx"
+    with open(js, "w", encoding="utf-8") as f:
+        json.dump(m, f, indent=1)
+    with open(sx, "w", encoding="utf-8") as f:
+        f.write(binmap.to_sexpr(m))
+    s = m["stats"]
+    print("map: %d functions (%d lifted), %d instructions, %d imports, %d strings"
+          % (s["functions"], s["lifted"], s["instructions"], s["imports"], s["strings"]))
+    print("  -> %s\n  -> %s" % (js, sx))
+    return 0
+
+
+def cmd_run(args):
+    src = open(args.ir, encoding="utf-8").read()
+    mod = irmod.load(src)
+    fn = mod.func(args.function)
+    m = vmmod.VM(mod)
+    argv = [int(x, 0) for x in args.args]
+    m.regs["rsp"] = vmmod.STACK_TOP - 8
+    for reg, val in zip(("rcx", "rdx", "r8", "r9"), argv + [0] * (4 - len(argv))):
+        m.set_reg(reg, val)
+    t0 = time.perf_counter()
+    m._run(fn)
+    dt = (time.perf_counter() - t0) * 1e6
+    print("rax = %d (0x%x)  steps=%d  %.1f us"
+          % (m.regs["rax"], m.regs["rax"], m.steps, dt))
+    if m.unknown_calls:
+        print("unknown callees (returned 0): %s" % sorted(set(m.unknown_calls)))
+    return 0
+
+
+def cmd_lift_pe(args):
+    """Lift a symbol-less PE using .pdata ranges (release binaries)."""
+    from . import pe as pemod
+    pe = pemod.PE(args.binary)
+    text = objdump_disasm(args.binary)
+    lifted, failed, insns, names = lift.lift_binary(pe, text)
+    src = lift.module_ir(lifted, base=0, source=os.path.basename(args.binary),
+                         image_base=pe.image_base)
+    out = args.output or os.path.splitext(args.binary)[0] + ".sx"
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(src)
+    gaps = sum(len(f.gaps) for f in lifted)
+    print("lifted %d functions (%d instructions), %d structural gaps -> %s"
+          % (len(lifted), sum(f.n_insns for f in lifted), gaps, out))
+    for f in failed[:10]:
+        print("  FAILED %-20s %s" % (f.name, f.error))
+    return 0
+
+
+def cmd_emit(args):
+    mod = irmod.load(open(args.ir, encoding="utf-8").read())
+    out = args.output or os.path.splitext(args.ir)[0] + ".c"
+    src = cemit.emit_module(mod, export=args.export)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(src)
+    print("emitted %d functions -> %s (%d KiB)"
+          % (len(mod.order), out, len(src) // 1024))
+    if args.compile:
+        cc = args.cc or GCC
+        t0 = time.perf_counter()
+        p = subprocess.run([cc, "-c", "-O1", "-w", "-o", os.path.splitext(out)[0] + ".o", out],
+                           capture_output=True, text=True)
+        dt = (time.perf_counter() - t0) * 1000
+        if p.returncode != 0:
+            print("gcc FAILED in %.0f ms: %s" % (dt, p.stderr[:3000]))
+            return 1
+        print("gcc -c: OK in %.0f ms -> %s.o" % (dt, os.path.splitext(out)[0]))
+    return 0
+
+
+def cmd_test(args):
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    p = subprocess.run([sys.executable, os.path.join(here, "tests", "harness.py")],
+                       cwd=here)
+    return p.returncode
+
+
+def cmd_hot(args):
+    from . import hot
+    h = hot.HotModule(args.ir, args.workdir or os.path.dirname(os.path.abspath(args.ir)))
+    ms = h.reload()
+    print("gen %d built+loaded in %.0f ms (%s)" % (h.gen, ms, h.path))
+    idx = h.index_of(args.function)
+    res = h.call_raw(idx, [int(x, 0) for x in args.args])
+    print("%s(%s) = %d" % (args.function, ", ".join(args.args), res))
+    print("watching %s for edits (Ctrl-C to stop)" % h.ir_path)
+    mtime = os.path.getmtime(h.ir_path)
+    try:
+        while True:
+            time.sleep(args.interval)
+            t = os.path.getmtime(h.ir_path)
+            if t == mtime:
+                continue
+            mtime = t
+            try:
+                ms = h.reload()
+                res = h.call_raw(h.index_of(args.function), [int(x, 0) for x in args.args])
+                print("[reload] gen %d in %.0f ms -> %s = %d"
+                      % (h.gen, ms, args.function, res))
+            except Exception as exc:
+                print("[reload] FAILED: %s" % exc)
+    except KeyboardInterrupt:
+        print("stopped after %d generation(s)" % h.gen)
+    return 0
+
+
+def cmd_repl(args):
+    src = open(args.ir, encoding="utf-8").read()
+    mod = irmod.load(src)
+    print("sintlift repl: %d functions: %s" % (len(mod.order), ", ".join(mod.order)))
+    print("usage: <fn> arg1 arg2 ...   |   :list   |   :reload   |   :ir <fn>   |   quit")
+    while True:
+        try:
+            line = input("ir> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return 0
+        if not line:
+            continue
+        if line in ("quit", "q", ":q"):
+            return 0
+        if line == ":list":
+            print(" ".join(mod.order))
+            continue
+        if line == ":reload":
+            mod = irmod.load(open(args.ir, encoding="utf-8").read())
+            print("reloaded %d functions" % len(mod.order))
+            continue
+        if line.startswith(":ir "):
+            name = line[4:].strip()
+            fn = mod.func(name)
+            for bid in fn.order:
+                b = fn.blocks[bid]
+                print("  %s: %s %s" % (bid, " ".join(map(str, b.ops)),
+                                       {"ret": "ret", "jmp": "-> " + str(b.target),
+                                        "jcc": "j%s -> %s else %s" % (b.cond, b.target, b.fthrough)}[b.term]))
+            continue
+        parts = line.split()
+        name, argv = parts[0], parts[1:]
+        fn = mod.func(name)
+        m = vmmod.VM(mod)
+        m.regs["rsp"] = vmmod.STACK_TOP - 8
+        for reg, val in zip(("rcx", "rdx", "r8", "r9"), [int(x, 0) for x in argv] + [0] * 4):
+            m.set_reg(reg, val)
+        m._run(fn)
+        print("= %d (0x%x)" % (m.regs["rax"], m.regs["rax"]))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="sintlift", description="ASM -> S-expression IR lifter")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("lift", help="lift a binary (objdump) to S-expression IR")
+    p.add_argument("binary")
+    p.add_argument("-o", "--output")
+    p.add_argument("--base", type=lambda x: int(x, 0))
+    p.add_argument("--strict", action="store_true", help="exit 1 if any function fails")
+    p.set_defaults(func=cmd_lift)
+
+    p = sub.add_parser("map", help="full binary map: sections, symbols, imports, strings, callgraph")
+    p.add_argument("binary")
+    p.add_argument("--json")
+    p.add_argument("--sx")
+    p.add_argument("--base", type=lambda x: int(x, 0))
+    p.add_argument("--max-strings", type=int, default=400)
+    p.set_defaults(func=cmd_map)
+
+    p = sub.add_parser("run", help="execute a lifted function in the VM")
+    p.add_argument("ir")
+    p.add_argument("function")
+    p.add_argument("args", nargs="*")
+    p.set_defaults(func=cmd_run)
+
+    p = sub.add_parser("lift-pe", help="lift a stripped PE via .pdata ranges")
+    p.add_argument("binary")
+    p.add_argument("-o", "--output")
+    p.set_defaults(func=cmd_lift_pe)
+
+    p = sub.add_parser("emit", help="emit C from IR (optionally compile it)")
+    p.add_argument("ir")
+    p.add_argument("-o", "--output")
+    p.add_argument("--export", action="store_true")
+    p.add_argument("--compile", action="store_true")
+    p.add_argument("--cc")
+    p.set_defaults(func=cmd_emit)
+
+    p = sub.add_parser("test", help="differential harness vs native gcc build")
+    p.set_defaults(func=cmd_test)
+
+    p = sub.add_parser("hot", help="watch IR, rebuild DLL, reload live")
+    p.add_argument("ir")
+    p.add_argument("--function")
+    p.add_argument("--args", nargs="*", default=[])
+    p.add_argument("--interval", type=float, default=0.2)
+    p.add_argument("--workdir")
+    p.set_defaults(func=cmd_hot)
+
+    p = sub.add_parser("repl", help="interactive IR shell")
+    p.add_argument("ir")
+    p.set_defaults(func=cmd_repl)
+
+    args = ap.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

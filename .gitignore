@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+*.o
+*.exe
+*.dll
+# lifted artifacts of proprietary binaries stay local (see ARCHITECTURE.md)
+ir/notepad.*
+ir/corpus.c
+*.map.json
+*.map.sx
+tests/gen.c
+tests/gen_driver.exe
+tests/driver.c
+tests/driver.exe
+tests/vectors.h
+tests/corpus.o
+tests/native.json
+hotwork/
