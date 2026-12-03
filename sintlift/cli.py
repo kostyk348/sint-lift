@@ -203,13 +203,23 @@ def cmd_runapp(args):
     """Execute the binary's entry point in the VM and report how far it gets."""
     from . import hostimports, lift as liftmod, pe as pemod, vm as vmmod
     pe = pemod.PE(args.binary)
-    text = objdump_disasm(args.binary)
-    lifted, failed, insns, names = liftmod.lift_binary(pe, text)
-    irp = args.ir or os.path.splitext(os.path.basename(args.binary))[0] + ".sx"
-    with open(irp, "w", encoding="utf-8") as f:
-        f.write(liftmod.module_ir(lifted, source=os.path.basename(args.binary),
-                                  image_base=pe.image_base))
-    mod = irmod.load(open(irp, encoding="utf-8").read())
+    if getattr(args, "load_ir", None):
+        mod = irmod.load(open(args.load_ir, encoding="utf-8").read())
+        lifted = list(mod.funcs.values())
+        text = ""
+        irp = args.load_ir
+    else:
+        text = objdump_disasm(args.binary)
+        lifted, failed, insns, names = liftmod.lift_binary(pe, text)
+    if not getattr(args, "load_ir", None):
+        irp = args.ir or os.path.splitext(os.path.basename(args.binary))[0] + ".sx"
+        with open(irp, "w", encoding="utf-8") as f:
+            f.write(liftmod.module_ir(lifted, source=os.path.basename(args.binary),
+                                      image_base=pe.image_base))
+        mod = irmod.load(open(irp, encoding="utf-8").read())
+    else:
+        mod = irmod.load(open(args.load_ir, encoding="utf-8").read())
+        irp = args.load_ir
     entry_va = pe.image_base + pe.entry_rva
     cands = [f for f in lifted if f.addr == entry_va]
     if not cands:
@@ -273,6 +283,14 @@ def cmd_runapp(args):
         print("stopped at: %s" % err)
     print("IR written to %s" % irp)
     return 0 if status == "returned" else 1
+
+
+def cmd_hotpatch(args):
+    """Rewrite one lifted function in the IR (live edit, binary untouched)."""
+    from . import hotpatch as hp
+    out = hp.patch_file(args.ir, args.fn, args.ret, out=args.out)
+    print("patched %s -> %s (returns %#x)" % (args.fn, out, args.ret & 0xFFFFFFFF))
+    return 0
 
 
 def cmd_doctor(args):
@@ -417,10 +435,18 @@ def main(argv=None):
     p = sub.add_parser("run-app", help="execute the entry point in the VM and report progress")
     p.add_argument("binary")
     p.add_argument("--ir")
+    p.add_argument("--load-ir", dest="load_ir", help="run an existing IR instead of lifting")
     p.add_argument("--steps", type=int, default=2_000_000)
     p.add_argument("--trace", type=int, default=0,
                    help="print the first N calls as a tree with return values")
     p.set_defaults(func=cmd_runapp)
+
+    p = sub.add_parser("hotpatch", help="rewrite a lifted function's body in the IR")
+    p.add_argument("--ir", required=True)
+    p.add_argument("--func", dest="fn", required=True)
+    p.add_argument("--ret", required=True, type=lambda x: int(x, 0))
+    p.add_argument("--out")
+    p.set_defaults(func=cmd_hotpatch)
 
     p = sub.add_parser("doctor", help="check objdump/gcc availability")
     p.set_defaults(func=cmd_doctor)
