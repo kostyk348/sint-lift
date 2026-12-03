@@ -318,6 +318,14 @@ class VM:
         # OF is only defined for count==1 in x86; we keep the previous value
         return r
 
+    def init_teb(self, stack_top=None):
+        """Seed the emulated TEB so gs:[0x10] (StackLimit) is sane."""
+        top = stack_top or STACK_TOP
+        limit = top - 0x100000
+        import struct as _st
+        for off, val in ((0x08, top), (0x10, limit), (0x30, 0x8000), (0x60, 0x9000)):
+            self.mem[0x8000 + off:0x8008 + off] = _st.pack("<Q", val)
+
     def func_at(self, va):
         """Map a runtime code address to a lifted function name."""
         base = getattr(self, "image_base", 0) or 0
@@ -358,6 +366,9 @@ class VM:
         return self.regs["rax"]
 
     def _run(self, fn):
+        if not getattr(self, "_teb_ready", False):
+            self.init_teb()
+            self._teb_ready = True
         bid = fn.order[0]
         while True:
             b = fn.blocks[bid]

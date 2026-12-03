@@ -40,6 +40,14 @@ static inline size_t sl_off(uint64_t a) {
 
 typedef struct { int cf, zf, sf, of, pf, af, df; } FL;
 
+static inline void sl_teb_init(void) {
+  uint64_t top = 0x2000000ull, lim = top - 0x100000, self = 0x8000ull, peb = 0x9000ull;
+  memcpy(MEM + sl_off(0x8008), &top, 8);
+  memcpy(MEM + sl_off(0x8010), &lim, 8);
+  memcpy(MEM + sl_off(0x8030), &self, 8);
+  memcpy(MEM + sl_off(0x8060), &peb, 8);
+}
+
 static inline uint64_t msk(unsigned w) {
   return w == 8 ? ~0ull : (w == 4 ? 0xFFFFFFFFull : (w == 2 ? 0xFFFFull : 0xFFull));
 }
