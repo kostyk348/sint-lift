@@ -43,15 +43,20 @@ def cmd_lift(args):
 def cmd_map(args):
     binary = args.binary
     raw = open(binary, "rb").read()
-    m, lifted, failed = binmap.build_map(
-        objdump_disasm(binary),
-        sh(OBJDUMP, "-h", binary),
-        sh(OBJDUMP, "-t", binary),
-        sh(OBJDUMP, "-p", binary),
-        os.path.basename(binary), raw, base=args.base or 0,
-        max_strings=args.max_strings)
-    js = args.json or os.path.splitext(binary)[0] + ".map.json"
-    sx = args.sx or os.path.splitext(binary)[0] + ".map.sx"
+    text = objdump_disasm(binary)
+    try:
+        from . import pe as pemod
+        pe = pemod.PE(binary)
+        m, lifted, failed = binmap.build_map_pe(pe, text, os.path.basename(binary),
+                                                max_strings=args.max_strings)
+    except Exception:
+        m, lifted, failed = binmap.build_map(
+            text, sh(OBJDUMP, "-h", binary), sh(OBJDUMP, "-t", binary),
+            sh(OBJDUMP, "-p", binary), os.path.basename(binary), raw,
+            base=args.base or 0, max_strings=args.max_strings)
+    stem = os.path.splitext(os.path.basename(binary))[0]
+    js = args.json or os.path.join(os.getcwd(), stem + ".map.json")
+    sx = args.sx or os.path.join(os.getcwd(), stem + ".map.sx")
     with open(js, "w", encoding="utf-8") as f:
         json.dump(m, f, indent=1)
     with open(sx, "w", encoding="utf-8") as f:

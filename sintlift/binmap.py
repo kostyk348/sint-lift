@@ -184,7 +184,8 @@ def to_sexpr(m):
     lines.append("  )")
     lines.append("  (:calls")
     for e in m["edges"]:
-        lines.append('    (:call "%s" "%s" :at 0x%x)' % (e["caller"], e["callee"], e["addr"]))
+        lines.append('    (:call "%s" "%s"%s)' % (e["caller"], e["callee"],
+                     (' :at 0x%x' % e["addr"]) if "addr" in e else ""))
     lines.append("  )")
     lines.append("  (:strings")
     for s in m["strings"][:120]:
@@ -193,3 +194,52 @@ def to_sexpr(m):
     lines.append("  )")
     lines.append(")")
     return "\n".join(lines) + "\n"
+
+
+def build_map_pe(pe, objdump_text, binary_path, max_strings=400):
+    """Map from a stripped PE: functions via .pdata, imports via PE directories."""
+    lifted, failed, insns, names = lift.lift_binary(pe, objdump_text)
+    name_of = dict(names)
+    fmeta = []
+    for fn in lifted + failed:
+        blocks = len(fn.blocks) if fn.lifted else 0
+        edges = sum(len(b.succ) for b in fn.blocks) if fn.lifted else 0
+        fmeta.append({
+            "name": fn.name,
+            "addr": fn.addr,
+            "insns": fn.n_insns,
+            "blocks": blocks,
+            "cyclomatic": (edges - blocks + 2) if blocks else 0,
+            "lift": "ok" if fn.lifted else "fail",
+            "error": fn.error,
+            "params": fn.params,
+            "calls": sorted(set(fn.calls)),
+        })
+    edges = []
+    for fn in lifted:
+        for callee in fn.calls:
+            edges.append({"caller": fn.name, "callee": callee})
+    strings = pe.strings(minlen=5)
+    m = {
+        "binary": binary_path,
+        "format": "pe-x86-64",
+        "base": pe.image_base,
+        "sections": [{"name": s["name"], "addr": pe.image_base + s["addr"],
+                      "size": s["vsize"]} for s in pe.sections],
+        "symbols": [{"name": n, "addr": a} for a, n in [(a, n) for a, n in names]],
+        "imports": [{"dll": full.split("!")[0], "name": full.split("!")[1]}
+                    for _slot, full in pe.imports],
+        "strings": [{"text": t, "offset": off} for t, off in strings[:max_strings]],
+        "strings_total": len(strings),
+        "functions": fmeta,
+        "edges": edges,
+        "stats": {
+            "functions": len(fmeta),
+            "lifted": sum(1 for f in fmeta if f["lift"] == "ok"),
+            "failed": sum(1 for f in fmeta if f["lift"] != "ok"),
+            "instructions": sum(f["insns"] for f in fmeta),
+            "imports": len(pe.imports),
+            "strings": len(strings),
+        },
+    }
+    return m, lifted, failed
