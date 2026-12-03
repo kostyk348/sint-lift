@@ -511,7 +511,8 @@ def external_callees(mod):
 
 def emit_module(mod, export=False, stubs=True):
     image_base = mod.meta.get(":image_base", 0) or 0
-    out = [PRELUDE, "#define IMAGE_BASE 0x%xull" % image_base, ""]
+    # IMAGE_BASE must be defined BEFORE the prelude's fallback (#ifndef)
+    out = ["#define IMAGE_BASE 0x%xull\n" % image_base + PRELUDE, ""]
     extern = external_callees(mod) if stubs else []
     for name in mod.order:
         out.append("static uint64_t %s(uint64_t, uint64_t, uint64_t, uint64_t);" % cname(name))

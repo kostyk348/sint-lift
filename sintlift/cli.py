@@ -122,6 +122,19 @@ def cmd_emit(args):
     return 0
 
 
+def cmd_build(args):
+    from . import build as buildmod
+    args4 = [int(x, 0) for x in (args.args or [])] + [0, 0, 0, 0]
+    exe, ms = buildmod.build(args.ir, args.entry, out_exe=args.output,
+                             image=args.image, args=args4[:4], keep_sources=True)
+    print("built %s in %.0f ms" % (exe, ms))
+    if args.run:
+        rc, out, err = buildmod.run_exe(exe, None, args4[:4])
+        print(out or err)
+        print("exit", rc)
+    return 0
+
+
 def cmd_test(args):
     here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     p = subprocess.run([sys.executable, os.path.join(here, "tests", "harness.py")],
@@ -237,6 +250,15 @@ def main(argv=None):
     p.add_argument("--compile", action="store_true")
     p.add_argument("--cc")
     p.set_defaults(func=cmd_emit)
+
+    p = sub.add_parser("build", help="link lifted IR into a runnable .exe")
+    p.add_argument("ir")
+    p.add_argument("entry")
+    p.add_argument("-o", "--output")
+    p.add_argument("--image", help="original binary (embeds its image for globals)")
+    p.add_argument("--args", nargs="*", default=[])
+    p.add_argument("--run", action="store_true")
+    p.set_defaults(func=cmd_build)
 
     p = sub.add_parser("test", help="differential harness vs native gcc build")
     p.set_defaults(func=cmd_test)

@@ -29,6 +29,7 @@
 | корпус: VM против нативного gcc | **896 / 896 векторов** |
 | корпус: IR → C против нативного gcc | **896 / 896**, `-Wall -Wextra` чисто |
 | реальный бинарник: повторное исполнение | сравнимые функции: **0 расхождений** |
+| **собранный из IR `.exe` против оригинала** | **9 / 9 вызовов совпали**, 0 расхождений |
 | хост-импорты в VM | memcpy/strlen/malloc + 14 WinAPI, smoke OK |
 
 ## Быстрый старт
@@ -37,6 +38,8 @@
 python -m sintlift lift-pe C:\Windows\System32\notepad.exe -o ir/notepad.sx
 python -m sintlift emit    ir/notepad.sx --compile      # 386 функций -> C -> .o
 python -m sintlift run     ir/notepad.sx sub_140001B28 0
+python -m sintlift build   ir/notepad.sx sub_140001B28 --image notepad.exe --args 0 --run
+#   -> sub_140001B28(0,0,0,0) = 365312 (0x59300)   == результат оригинального кода
 python -m sintlift map     C:\Windows\System32\notepad.exe
 python -m sintlift repl    ir/notepad.sx
 ```
