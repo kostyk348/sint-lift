@@ -726,6 +726,22 @@ class VM:
             self.regs["rdx"] = 0
         elif k == "call-ind":
             raw_target = self.rd(op[1])
+            fake = getattr(self, "fake_calls", {}).get(raw_target)
+            if fake is not None:
+                method = fake[0]
+                argv = [self.regs[r] for r in ("rcx", "rdx", "r8", "r9")]
+                if method == "queryinterface":
+                    if len(argv) > 1 and argv[1]:
+                        off = self._off(argv[1])
+                        self.mem[off:off + 8] = argv[0].to_bytes(8, "little")
+                    self.regs["rax"] = 0            # S_OK
+                elif method == "addref":
+                    self.regs["rax"] = 2
+                elif method == "release":
+                    self.regs["rax"] = 1
+                else:
+                    self.regs["rax"] = 0x80004001   # E_NOTIMPL
+                return
             thunk = getattr(self, "import_thunks", {}).get(raw_target)
             target = self.normalize_code_ptr(raw_target)
             if thunk is not None:

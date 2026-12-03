@@ -318,9 +318,23 @@ class Win32Real:
         if fn in ("initonceexecuteonce", "initoncerinitialize"):
             return 1
         if fn in ("cocreateinstance", "cocreateinstanceex", "cogetclassobject"):
-            # a host COM object cannot be called from the guest: fail activation
-            # so the application takes its fallback path
-            return 0x80004005
+            # hand out a guest-side stub object whose vtable entries are
+            # synthetic addresses the VM answers (QI/AddRef/Release/E_NOTIMPL)
+            if getattr(vm, "fake_calls", None) is None:
+                vm.fake_calls = {}
+            obj = hi.g_alloc(16)
+            vtable = hi.g_alloc(8 * 16)
+            names = ["queryinterface", "addref", "release"] + ["other"] * 13
+            for i, method in enumerate(names):
+                addr = 0x7F100000 + (len(vm.fake_calls) + 1) * 8
+                vm.fake_calls[addr] = (method,)
+                hi.gwrite(vm, vtable + i * 8, addr.to_bytes(8, "little"))
+            hi.gwrite(vm, obj, vtable.to_bytes(8, "little"))
+            out = args[3] if len(args) > 3 else args[2]
+            if out:
+                hi.gwrite(vm, out, obj.to_bytes(8, "little"))
+            self._note("CoCreateInstance -> stub object %#x" % obj)
+            return 0
         if fn in ("coinitializeex", "couninitialize", "couninitializeex"):
             return 0
         if fn in ("regopenkeyexw", "regopenkeyexa", "regcreatekeyexw", "regcreatekeyexa"):
