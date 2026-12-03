@@ -1,0 +1,261 @@
+"""Host import bridge: lifted code calls real WinAPI/CRT, not stubs returning 0.
+
+Two kinds of imports:
+
+* guest implementations - functions whose semantics live entirely in the
+  lifted address space (memcpy, memset, strlen, strcmp, malloc...).  They are
+  executed directly on VM memory, so no host buffers are needed and behaviour
+  is deterministic.
+* host bridges - functions that need real OS state (GetCurrentProcessId,
+  GetSystemTimeAsFileTime, QueryPerformanceCounter, ...).  They are called
+  through ctypes and their out-parameters are written back into guest memory.
+
+Everything else is reported as unresolved instead of silently returning 0.
+"""
+
+import ctypes
+import os
+import struct
+import threading
+import time
+
+KERNEL32 = ctypes.WinDLL("kernel32", use_last_error=True)
+HEAP_BASE = 0x100000
+HEAP_LIMIT = 0x1F0000
+STACK_TOP = 0x200000
+
+
+class HostImports:
+    def __init__(self, verbose=False):
+        self.calls = {}
+        self.missing = {}
+        self.verbose = verbose
+        self.libs = {}
+        self.heap = HEAP_BASE
+
+    # --- guest memory helpers ---
+    @staticmethod
+    def _off(vm, addr):
+        return vm._off(addr) if hasattr(vm, "_off") else addr
+
+    def gread(self, vm, addr, n):
+        a = self._off(vm, addr)
+        return bytes(vm.mem[a:a + n])
+
+    def gwrite(self, vm, addr, data):
+        a = self._off(vm, addr)
+        vm.mem[a:a + len(data)] = data
+
+    def g_alloc(self, n):
+        n = (n + 15) & ~15
+        if self.heap + n > HEAP_LIMIT:
+            return 0
+        p = self.heap
+        self.heap += n
+        return p
+
+    # --- dispatch ---
+    def call(self, name, args, vm):
+        func = name.split("!")[-1].lower()
+        self.calls[func] = self.calls.get(func, 0) + 1
+        g = GUEST.get(func)
+        if g is not None:
+            return g(self, vm, args) & 0xFFFFFFFFFFFFFFFF
+        h = HOST.get(func)
+        if h is not None:
+            try:
+                return h(self, vm, args) & 0xFFFFFFFFFFFFFFFF
+            except Exception as exc:  # a failing host call must not kill the run
+                self.missing[name] = "error: %s" % exc
+                return 0
+        self.missing[name] = "unimplemented"
+        return 0
+
+    def summary(self):
+        done = sum(self.calls.values())
+        return "host imports: %d calls, %d distinct, %d unresolved" % (
+            done, len(self.calls), len(self.missing))
+
+
+# --- guest implementations (operate on VM memory only) ----------------------
+
+def _memcpy(hi, vm, args):
+    dst, src, n = args[0], args[1], args[2]
+    if n:
+        data = hi.gread(vm, src, n)
+        hi.gwrite(vm, dst, data)
+    return dst
+
+
+def _memmove(hi, vm, args):
+    dst, src, n = args[0], args[1], args[2]
+    if n:
+        data = hi.gread(vm, src, n)
+        hi.gwrite(vm, dst, data)
+    return dst
+
+
+def _memset(hi, vm, args):
+    dst, val, n = args[0], args[1] & 0xFF, args[2]
+    if n:
+        hi.gwrite(vm, dst, bytes([val]) * n)
+    return dst
+
+
+def _strlen(hi, vm, args):
+    p = args[0]
+    n = 0
+    while n < 1 << 20:
+        if hi.gread(vm, p + n, 1) == b"\0":
+            return n
+        n += 1
+    return n
+
+
+def _strcmp(hi, vm, args):
+    a, b = args[0], args[1]
+    for i in range(1 << 20):
+        ca = hi.gread(vm, a + i, 1)
+        cb = hi.gread(vm, b + i, 1)
+        if ca != cb:
+            return (ca[0] - cb[0]) & 0xFFFFFFFF
+        if ca == b"\0":
+            return 0
+    return 0
+
+
+def _memcmp(hi, vm, args):
+    a, b, n = args[0], args[1], args[2]
+    x = hi.gread(vm, a, n)
+    y = hi.gread(vm, b, n)
+    return (int.from_bytes(x, "little") - int.from_bytes(y, "little")) & 0xFFFFFFFF if n else 0
+
+
+def _strcpy(hi, vm, args):
+    dst, src = args[0], args[1]
+    i = 0
+    while True:
+        c = hi.gread(vm, src + i, 1)
+        hi.gwrite(vm, dst + i, c)
+        if c == b"\0":
+            return dst
+        i += 1
+
+
+def _malloc(hi, vm, args):
+    return hi.g_alloc(args[0])
+
+
+def _calloc(hi, vm, args):
+    n = args[0] * args[1]
+    p = hi.g_alloc(n)
+    if p:
+        hi.gwrite(vm, p, b"\0" * n)
+    return p
+
+
+def _free(hi, vm, args):
+    return 0
+
+
+def _abs(hi, vm, args):
+    v = args[0]
+    return v if v < (1 << 63) else (-v) & 0xFFFFFFFFFFFFFFFF
+
+
+# --- host bridges (real OS state) -------------------------------------------
+
+def _getpid(hi, vm, args):
+    return os.getpid()
+
+
+def _gettid(hi, vm, args):
+    return threading.get_ident() & 0xFFFFFFFF
+
+
+def _is_debugger(hi, vm, args):
+    return 0
+
+
+def _processor_feature(hi, vm, args):
+    return 1
+
+
+def _get_system_time(hi, vm, args):
+    # FILETIME: 100ns intervals since 1601-01-01
+    t = int((time.time() + 11644473600) * 10_000_000) & 0xFFFFFFFFFFFFFFFF
+    hi.gwrite(vm, args[0], struct.pack("<Q", t))
+    return 0
+
+
+def _qpc(hi, vm, args):
+    hi.gwrite(vm, args[0], struct.pack("<q", time.perf_counter_ns()))
+    return 1
+
+
+def _get_current_process(hi, vm, args):
+    return 0xFFFFFFFFFFFFFFFF          # pseudo-handle
+
+
+def _set_uef(hi, vm, args):
+    return 0
+
+
+def _uef(hi, vm, args):
+    return 1                            # EXCEPTION_EXECUTE_HANDLER
+
+
+def _startup_info(hi, vm, args):
+    p = args[0]
+    cb = hi.gread(vm, p, 4)
+    size = max(struct.unpack("<I", cb)[0] if cb else 0, 104)
+    hi.gwrite(vm, p, b"\0" * size)
+    hi.gwrite(vm, p, struct.pack("<I", size))
+    return 0
+
+
+def _module_handle(hi, vm, args):
+    base = getattr(vm, "image_base", 0) or 0
+    return base
+
+
+def _capture_context(hi, vm, args):
+    hi.gwrite(vm, args[0], b"\0" * 1232)   # CONTEXT is zeroed (no real unwind)
+    return 0
+
+
+def _lookup_function_entry(hi, vm, args):
+    if args[1]:
+        hi.gwrite(vm, args[1], struct.pack("<Q", getattr(vm, "image_base", 0) or 0))
+    return 0
+
+
+def _virtual_unwind(hi, vm, args):
+    if args[5]:
+        hi.gwrite(vm, args[5], struct.pack("<Q", 0))
+    return 0
+
+
+GUEST = {
+    "memcpy": _memcpy, "memmove": _memmove, "memset": _memset,
+    "strlen": _strlen, "strcmp": _strcmp, "memcmp": _memcmp, "strcpy": _strcpy,
+    "malloc": _malloc, "calloc": _calloc, "free": _free, "abs": _abs,
+    "_malloc_base": _malloc, "operator new": _malloc,
+}
+
+HOST = {
+    "getcurrentprocessid": _getpid,
+    "getcurrentthreadid": _gettid,
+    "isdebuggerpresent": _is_debugger,
+    "isprocessorfeaturepresent": _processor_feature,
+    "getsystemtimeasfiletime": _get_system_time,
+    "queryperformancecounter": _qpc,
+    "getcurrentprocess": _get_current_process,
+    "setunhandledexceptionfilter": _set_uef,
+    "unhandledexceptionfilter": _uef,
+    "getstartupinfow": _startup_info,
+    "getmodulehandlew": _module_handle,
+    "rtlcapturecontext": _capture_context,
+    "rtllookupfunctionentry": _lookup_function_entry,
+    "rtlvirtualunwind": _virtual_unwind,
+}

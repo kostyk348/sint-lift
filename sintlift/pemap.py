@@ -37,8 +37,10 @@ IMAGE_SCN_MEM_EXECUTE = 0x20000000
 
 
 class MappedImage:
-    def __init__(self, path):
+    def __init__(self, path, bind_imports=True):
         self.pe = pemod.PE(path)
+        self.imports_ok = 0
+        self.imports_missing = []
         pe = self.pe
         size = pe.size_of_image
         self.base = KERNEL32.VirtualAlloc(ctypes.c_void_p(pe.image_base), size,
@@ -57,6 +59,8 @@ class MappedImage:
                 ctypes.memmove(self.base + s["addr"], blob, len(blob))
         if self.delta:
             self._relocate()
+        if bind_imports:
+            self._bind_imports()
         for s in pe.sections:
             if not s["vsize"]:
                 continue
@@ -69,6 +73,32 @@ class MappedImage:
             old = ctypes.c_ulong(0)
             KERNEL32.VirtualProtect(ctypes.c_void_p(self.base + s["addr"]),
                                     max(s["vsize"], 1), prot, ctypes.byref(old))
+
+    def _bind_imports(self):
+        """Write real addresses into the IAT so original code can call imports."""
+        k32 = KERNEL32
+        k32.LoadLibraryA.restype = ctypes.c_void_p
+        k32.LoadLibraryA.argtypes = [ctypes.c_char_p]
+        k32.GetProcAddress.restype = ctypes.c_void_p
+        k32.GetProcAddress.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+        handles = {}
+        for slot_rva, full in self.pe.imports:
+            dll, name = full.split("!", 1)
+            h = handles.get(dll)
+            if h is None:
+                h = k32.LoadLibraryA(dll.encode("latin-1"))
+                if not h and not dll.lower().endswith(".dll"):
+                    h = k32.LoadLibraryA((dll + ".dll").encode("latin-1"))
+                handles[dll] = h
+            fn = k32.GetProcAddress(ctypes.c_void_p(h), name.encode("latin-1")) if h else None
+            if not fn and dll.lower().startswith("api-ms-win"):
+                alt = k32.LoadLibraryA(b"kernel32.dll")
+                fn = k32.GetProcAddress(ctypes.c_void_p(alt), name.encode("latin-1"))
+            if fn:
+                ctypes.c_uint64.from_address(self.base + slot_rva).value = fn
+                self.imports_ok += 1
+            else:
+                self.imports_missing.append(full)
 
     def _relocate(self):
         pe = self.pe

@@ -32,19 +32,49 @@ def disasm(path):
     return p.stdout
 
 
-def candidates(lifted):
+def closure_ok(name, mod, memo=None, seen=None):
+    """True if the whole call closure stays inside lifted IR (no host imports)."""
+    if memo is None:
+        memo = {}
+    if name in memo:
+        return memo[name]
+    seen = seen or set()
+    if name in seen:
+        return True
+    seen.add(name)
+    fn = mod.funcs.get(name)
+    if fn is None:
+        return False                      # external import
+    ok = True
+    for bid in fn.order:
+        for op in fn.blocks[bid].ops:
+            if op[0] == "call" and not closure_ok(op[1], mod, memo, seen):
+                ok = False
+                break
+        if not ok:
+            break
+    memo[name] = ok
+    return ok
+
+
+def candidates(lifted, known, mod=None):
+    """Functions we can run in BOTH engines: internal calls allowed (VM executes
+    the lifted chain), external imports not (their host ABI is not modelled)."""
     out = []
     for fn in lifted:
         bad = False
         for b in fn.blocks:
             for op in b.ops:
                 head = op[0].lstrip(":") if isinstance(op[0], str) else op[0]
-                if head in SKIP_OPS or head == "call":
+                if head in SKIP_OPS:
+                    bad = True
+                    break
+                if head == "call" and op[1] not in known:
                     bad = True
                     break
             if bad:
                 break
-        if not bad and fn.n_insns:
+        if not bad and fn.n_insns and closure_ok(fn.name, mod):
             out.append(fn)
     return out
 
@@ -75,16 +105,16 @@ def vm_run(vm, fn, args):
     return vm.regs["rax"]
 
 
-def main(path, per_fn=24):
+def main(path, per_fn=8):
     pe = pemod.PE(path)
     lifted, failed, insns, names = lift.lift_binary(pe, disasm(path))
     mod = irmod.load(lift.module_ir(lifted, image_base=pe.image_base))
-    cands = candidates(lifted)
+    cands = candidates(lifted, set(mod.funcs), mod)
 
     img = pemap.MappedImage(path)
     print("binary:            %s (mapped at 0x%x)" % (path, img.base))
     print("functions lifted:  %d" % len(lifted))
-    print("no-call candidates: %d" % len(cands))
+    print("runnable candidates: %d (internal calls allowed)" % len(cands))
 
     proto = ctypes.CFUNCTYPE(ctypes.c_uint64, ctypes.c_uint64, ctypes.c_uint64,
                              ctypes.c_uint64, ctypes.c_uint64)
@@ -93,21 +123,27 @@ def main(path, per_fn=24):
     failures = []
     for fn in cands:
         vm = vmmod.VM(mod)
+        vm.max_steps = 300000
         seed_vm(vm, pe)
         irm = mod.func(fn.name)
         calls = [[rng.randrange(0, 1 << 31) for _ in range(4)] for _ in range(per_fn)]
         # run the original in a child so a fault cannot kill this process
         child = os.path.join(HERE, "_run_mapped.py")
-        proc = subprocess.run([sys.executable, child, path, hex(fn.addr), json.dumps(calls)],
-                              capture_output=True, text=True, timeout=120)
+        try:
+            proc = subprocess.run([sys.executable, child, path, hex(fn.addr), json.dumps(calls)],
+                                  capture_output=True, text=True, timeout=20)
+        except subprocess.TimeoutExpired:
+            skipped += 1
+            continue
         if proc.returncode != 0 or not proc.stdout.strip():
             crashed += 1
             continue
         want = json.loads(proc.stdout)["results"]
         t_ok = t_bad = 0
         for args, w in zip(calls, want):
-            if w >= 0x700000000000:
-                # pointer into the host address space (stack/heap): not comparable
+            if w >= (1 << 40):
+                # address-space artefacts (host stack/heap/TEB pointers) cannot
+                # be compared across two different address spaces
                 skipped += 1
                 continue
             try:

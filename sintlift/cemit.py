@@ -37,7 +37,7 @@ static inline size_t sl_off(uint64_t a) {
   return (a >= IMAGE_BASE) ? (size_t)((a - IMAGE_BASE) % MEMSZ) : (size_t)(a % MEMSZ);
 }
 
-typedef struct { int cf, zf, sf, of, pf, af; } FL;
+typedef struct { int cf, zf, sf, of, pf, af, df; } FL;
 
 static inline uint64_t msk(unsigned w) {
   return w == 8 ? ~0ull : (w == 4 ? 0xFFFFFFFFull : (w == 2 ? 0xFFFFull : 0xFFull));
@@ -353,6 +353,33 @@ def emit_op(op, ind="  "):
     if k == "xor128":
         dst, src = op[1], op[2]
         return ["%s" % wr(dst, "(%s ^ %s)" % (rd(dst, 16), rd(src, 16)), 16)]
+    if k == "stos":
+        w = op[1]
+        acc = {1: ":al", 2: ":ax", 4: ":eax", 8: ":rax"}[w]
+        return ["%s{ uint64_t _v = %s, _n = rcx, _step = F.df ? -%d : %d;"
+                % (ind, rd(acc, w), w, w),
+                "%s  while (_n--) { stm(rdi, _v, %d); rdi += _step; } rcx = 0; }" % (ind, w)]
+    if k == "cld":
+        return ["%sF.df = 0;" % ind]
+    if k == "std":
+        return ["%sF.df = 1;" % ind]
+    if k == "clc":
+        return ["%sF.cf = 0;" % ind]
+    if k == "stc":
+        return ["%sF.cf = 1;" % ind]
+    if k == "cmpxchg":
+        dst, src = op[1], op[2]
+        w = width_of(dst)
+        acc = "rax" if w == 8 else "eax"
+        return ["%s{ uint64_t _cur = %s, _acc = %s;" % (ind, rd(dst, w), rd(rax_name(w), w)),
+                "%s  if (_cur == _acc) { F.zf = 1; %s } else { F.zf = 0; %s } }"
+                % (ind, wr(dst, rd(src, w), w), wr(rax_name(w), "_cur", w))]
+    if k == "xadd":
+        dst, src = op[1], op[2]
+        w = width_of(dst)
+        return ["%s{ uint64_t _old = %s, _r = alu(ALU_ADD, _old, %s, %d, &F);"
+                % (ind, rd(dst, w), rd(src, w), w),
+                "%s  %s %s }" % (ind, wr(src, "_old", w), wr(dst, "_r", w))]
     if k in ("bt", "bts", "btr", "btc"):
         dst, src = op[1], op[2]
         w = width_of(dst)

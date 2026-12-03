@@ -54,8 +54,11 @@ class PE:
                                   "chars": chars})
 
         self.imports = self._imports()
+        self.delay_imports = self._delay_imports()
         self.exports = self._exports()
         self.iat = {self.image_base + slot: name for slot, name in self.imports}
+        self.iat.update({self.image_base + slot: name for slot, name in self.delay_imports})
+        self.imports = self.imports + self.delay_imports
         self.functions = self._pdata()
 
     # --- helpers ---
@@ -104,6 +107,39 @@ class PE:
                 out.append((ft + i * (8 if self.is64 else 4), "%s!%s" % (dll, name)))
                 i += 1
             idx += 1
+        return out
+
+    def _delay_imports(self):
+        """Delay-load descriptors: names + the IAT slots filled at first call."""
+        out = []
+        if len(self.dirs) < 14 or not self.dirs[13][0]:
+            return out
+        off = self.rva2off(self.dirs[13][0])
+        k = 0
+        while True:
+            (attrs, name_rva, _hmod, iat_rva, int_rva,
+             _bound, _unload, _ts) = struct.unpack_from("<IIIIIIII", self.data, off + k * 32)
+            if not name_rva:
+                break
+            dll = self.cstr(name_rva)
+            thunk_rva = int_rva or iat_rva
+            toff = self.rva2off(thunk_rva)
+            i = 0
+            while True:
+                val = struct.unpack_from("<Q" if self.is64 else "<I", self.data,
+                                         toff + i * (8 if self.is64 else 4))[0]
+                if val == 0:
+                    break
+                if val & (1 << 63 if self.is64 else 31):
+                    name = "ordinal_%d" % (val & 0xFFFF)
+                else:
+                    try:
+                        name = self.cstr((val & 0x7FFFFFFF) + 2)
+                    except ValueError:
+                        name = "delay_unknown"
+                out.append((iat_rva + i * (8 if self.is64 else 4), "%s!%s" % (dll, name)))
+                i += 1
+            k += 1
         return out
 
     def _exports(self):

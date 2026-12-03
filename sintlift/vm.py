@@ -31,17 +31,19 @@ class StepLimit(VMError):
 
 
 class VM:
-    def __init__(self, module, mem=None, image_base=None):
+    def __init__(self, module, mem=None, image_base=None, host=None):
         self.mod = module
+        self.host = host
         self.image_base = image_base if image_base is not None else (module.meta.get(":image_base", 0) or 0)
         self.regs = {r: 0 for r in x86.GPR64}
-        self.flags = {"cf": 0, "zf": 0, "sf": 0, "of": 0, "pf": 0, "af": 0}
+        self.flags = {"cf": 0, "zf": 0, "sf": 0, "of": 0, "pf": 0, "af": 0, "df": 0}
         self.mem = mem if mem is not None else bytearray(MEM_SIZE)
         self.steps = 0
         self.calls = []          # (caller, callee) log
         self.unknown_calls = []
         self.depth = 0
         self.depth_limit = 64
+        self.max_steps = MAX_STEPS
 
     # --- registers ---
     def get_reg(self, name, width=None):
@@ -247,6 +249,8 @@ class VM:
     # --- execution ---
     def call(self, name, args):
         if name not in self.mod.funcs:
+            if self.host is not None:
+                return self.host.call(name, args, self) & M64
             self.unknown_calls.append(name)
             self.regs["rax"] = 0
             return 0
@@ -270,8 +274,8 @@ class VM:
             b = fn.blocks[bid]
             for op in b.ops:
                 self.steps += 1
-                if self.steps > MAX_STEPS:
-                    raise StepLimit("step limit %d in %s" % (MAX_STEPS, fn.name))
+                if self.steps > self.max_steps:
+                    raise StepLimit("step limit %d in %s" % (self.max_steps, fn.name))
                 self.exec_op(op, fn)
             if b.term == "ret":
                 return
@@ -378,6 +382,49 @@ class VM:
             res = self.call(name, args)
             self.regs.update(keep)
             self.regs["rax"] = res
+        elif k == "stos":
+            w = op[1]
+            acc = {1: ":al", 2: ":ax", 4: ":eax", 8: ":rax"}[w]
+            val = self.rd(acc, w)
+            step = -w if self.flags.get("df") else w
+            cnt = self.regs["rcx"] & 0xFFFFFFFFFFFFFFFF
+            if cnt > 1_000_000:
+                raise VMError("rep stos count too large: %d" % cnt)
+            rdi = self.regs["rdi"]
+            for _ in range(cnt):
+                a = self._off(rdi)
+                self.mem[a:a + w] = (val & ((1 << (8 * w)) - 1)).to_bytes(w, "little")
+                rdi = (rdi + step) & M64
+            self.regs["rdi"] = rdi
+            self.regs["rcx"] = 0
+        elif k == "cld":
+            self.flags["df"] = 0
+        elif k == "std":
+            self.flags["df"] = 1
+        elif k == "clc":
+            self.flags["cf"] = 0
+        elif k == "stc":
+            self.flags["cf"] = 1
+        elif k == "cmpxchg":
+            dst, src = op[1], op[2]
+            w = self.width_of(dst)
+            m = (1 << (8 * w)) - 1
+            acc = self.rd(":rax" if w == 8 else ":eax", w)
+            cur = self.rd(dst, w) & m
+            if cur == acc:
+                self.flags["zf"] = 1
+                self.wr(dst, self.rd(src, w))
+            else:
+                self.flags["zf"] = 0
+                self.wr(":rax" if w == 8 else ":eax", cur)
+        elif k == "xadd":
+            dst, src = op[1], op[2]
+            w = self.width_of(dst)
+            m = (1 << (8 * w)) - 1
+            old = self.rd(dst, w) & m
+            r = self.alu("add", old, self.rd(src, w), w)
+            self.wr(src, old)
+            self.wr(dst, r)
         elif k in ("bt", "bts", "btr", "btc"):
             dst = op[1]
             w = self.width_of(dst)

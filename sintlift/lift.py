@@ -239,6 +239,23 @@ def _lift_one_raw(ins, fn, ctx=None):
                 and ins.ops[0].parent == ins.ops[1].parent:
             return []  # xchg ax,ax == nop
         return [["xchg", tr(ins.ops[0], ins), tr(ins.ops[1], ins)]]
+    if k == "stos":
+        w = 1
+        if ins.ops and isinstance(ins.ops[0], Mem):
+            w = ins.ops[0].width or 1
+        elif m.endswith("b"):
+            w = 1
+        elif m.endswith("w"):
+            w = 2
+        elif m.endswith("d"):
+            w = 4
+        elif m.endswith("q"):
+            w = 8
+        return [["stos", w]]
+    if k == "flagset":
+        return [[":" + m]]
+    if k == "atomic":
+        return [[":" + m, tr(ins.ops[0], ins), tr(ins.ops[1], ins)]]
     if k == "bit":
         return [[":" + m, tr(ins.ops[0], ins), tr(ins.ops[1], ins)]]
     if k == "div1":

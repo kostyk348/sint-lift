@@ -215,20 +215,24 @@ INSN_LINE = re.compile(r"^\s*([0-9a-f]+):\t(.*)$")
 
 
 def _insn_from_body(addr, body):
-    """One objdump instruction line -> Insn (shared by both parsers)."""
+    """One objdump instruction line -> Insn (shared by both parsers).
+
+    objdump may print prefixes as separate tokens (`rex.W call ...`, `cs nop ...`),
+    so the mnemonic is found by skipping every prefix token - splitting on the
+    first whitespace would turn `rex.W` into the mnemonic and drop the call.
+    """
     body = body.strip()
     if not body:
         return None
-    if "\t" in body:
-        mnem_raw, ops_raw = body.split("\t", 1)
-    else:
-        parts = body.split(None, 1)
-        mnem_raw, ops_raw = parts[0], (parts[1] if len(parts) > 1 else "")
-    mnem_raw = mnem_raw.strip()
-    ops_raw = ops_raw.strip()
-    if not mnem_raw:
+    toks = body.split()
+    i = 0
+    while i < len(toks) and toks[i].lower() in PREFIXES:
+        i += 1
+    if i >= len(toks):
         return None
-    mnem, pre = _strip_prefixes(mnem_raw.lower())
+    mnem = toks[i].lower()
+    pre = tuple(t.lower() for t in toks[:i])
+    ops_raw = " ".join(toks[i + 1:])
     target = None
     target_sym = None
     tm = re.search(r"([0-9a-f]+)\s+<([^>]+)>$", ops_raw)
@@ -375,6 +379,12 @@ def insn_kind(insn):
         return "div1"
     if m in ("bt", "bts", "btr", "btc"):
         return "bit"
+    if m in ("cmpxchg", "xadd"):
+        return "atomic"
+    if m in ("stos", "stosb", "stosw", "stosd", "stosq"):
+        return "stos"
+    if m in ("cld", "std", "clc", "stc"):
+        return "flagset"
     if m in ("movsd", "movss") and insn.ops:
         return "movsse"
     if m in ("movq", "movd") and insn.ops:

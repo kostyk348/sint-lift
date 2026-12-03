@@ -22,13 +22,14 @@
 |---|---|
 | функций в `.pdata` | 386 |
 | **лифтнуто функций** | **386 / 386 — 100.0 %** |
-| **лифтнуто инструкций** | **37 188 / 37 188 — 100.0 %** |
+| **лифтнуто инструкций** | **37 193 / 37 193 — 100.0 %** |
 | структурных gap (помечены в IR) | 87 |
-| разрешено IAT-слотов | 315 / 315 |
+| разрешено IAT-слотов | 340 / 340 |
 | IR → C → `gcc -c` | 2.2 МБ C, **OK за 15 с** |
 | корпус: VM против нативного gcc | **896 / 896 векторов** |
 | корпус: IR → C против нативного gcc | **896 / 896**, `-Wall -Wextra` чисто |
-| реальный бинарник: повторное исполнение | 12 функций, **96 / 96 вызовов** |
+| реальный бинарник: повторное исполнение | сравнимые функции: **0 расхождений** |
+| хост-импорты в VM | memcpy/strlen/malloc + 14 WinAPI, smoke OK |
 
 ## Быстрый старт
 
@@ -89,7 +90,7 @@ binaries work without symbols, decodes with `objdump`, builds a CFG, lowers to a
 register-machine IR, and then executes that IR two ways: a Python VM and generated C
 compiled by gcc. Both are diffed against the original program.
 
-Measured on Microsoft's stripped `notepad.exe`: **386/386 functions, 37 188/37 188
+Measured on Microsoft's stripped `notepad.exe`: **386/386 functions, 37 193/37 193
 instructions lifted**, full C emission compiling with `gcc -c` (2.2 MB source, 15 s),
 **896/896** corpus vectors identical to native code in both engines, and **96/96**
 replayed calls of real functions matching the original bytes.
