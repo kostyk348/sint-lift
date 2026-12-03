@@ -80,6 +80,12 @@ class Win32Portable:
         if fn in ("heapsetinformation", "setprocessdpiaware", "setthreaddpiawarenesscontext",
                   "setprocessdpiawarenesscontext", "getstartupinfo"):
             return 1
+        if fn in ("loadlibraryw", "loadlibrarya", "loadlibraryexw", "loadlibraryexa"):
+            return 0x50000001
+        if fn in ("getprocaddress",):
+            return 0
+        if fn in ("freelibrary", "freelibraryandexitthread"):
+            return 1
         if fn in ("getmodulehandlew", "getmodulehandlea"):
             pe = getattr(vm, "pe", None)
             return pe.image_base if pe is not None else FAKE_HINSTANCE

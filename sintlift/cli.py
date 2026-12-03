@@ -228,6 +228,25 @@ def cmd_runapp(args):
         n = min(s["rawsize"], s["vsize"] or s["rawsize"]) if s["rawsize"] else 0
         if n:
             vm.mem[s["addr"]:s["addr"] + n] = pe.data[s["rawptr"]:s["rawptr"] + n]
+    trace_n = int(getattr(args, "trace", 0) or 0)
+    if trace_n:
+        stack, printed = [], [0]
+        orig_call = vm.call
+
+        def traced(name, args_, site=None):
+            stack.append(name)
+            try:
+                res = orig_call(name, args_) if site is None else orig_call(name, args_, site)
+            finally:
+                stack.pop()
+            if printed[0] < trace_n:
+                printed[0] += 1
+                print("  %s%-34s ret=%#x" % ("  " * min(len(stack), 8),
+                                             name.split("!")[-1][:34], res & 0xFFFFFFFF))
+            return res
+
+        vm.call = traced
+
     vm.regs["rsp"] = vmmod.STACK_TOP - 8
     vm.regs["rcx"] = pe.image_base      # hInstance placeholder
     vm.mem[vmmod.STACK_TOP - 0x40000:vmmod.STACK_TOP] = bytes(0x40000)
@@ -399,6 +418,8 @@ def main(argv=None):
     p.add_argument("binary")
     p.add_argument("--ir")
     p.add_argument("--steps", type=int, default=2_000_000)
+    p.add_argument("--trace", type=int, default=0,
+                   help="print the first N calls as a tree with return values")
     p.set_defaults(func=cmd_runapp)
 
     p = sub.add_parser("doctor", help="check objdump/gcc availability")
