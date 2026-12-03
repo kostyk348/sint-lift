@@ -229,7 +229,31 @@ def cmd_runapp(args):
         print("entry 0x%x is not inside any lifted function" % entry_va)
         return 2
     entry = cands[-1].name
-    vm = vmmod.VM(mod, host=hostimports.HostImports(), pe=pe)
+    # symbol aliases: calls are recorded by objdump symbol names
+    try:
+        import re as _re
+        sym = {}
+        for line in text.splitlines():
+            m = _re.match(r"^([0-9a-fA-F]+) <([^>]+)>:", line)
+            if m:
+                sym["sub_%X" % int(m.group(1), 16)] = m.group(2)
+        added = 0
+        for sub_name, sym_name in sym.items():
+            fn = mod.funcs.get(sub_name)
+            if fn is not None and sym_name not in mod.funcs:
+                mod.funcs[sym_name] = fn
+                added += 1
+        import os as _os3
+        if _os3.environ.get("SINTLIFT_DEBUG_ALIAS"):
+            print("[alias] symbols=%d added=%d" % (len(sym), added))
+    except Exception as exc:
+        import os as _os4
+        if _os4.environ.get("SINTLIFT_DEBUG_ALIAS"):
+            print("[alias] failed: %s" % str(exc)[:100])
+
+    backend = getattr(args, "backend", "portable")
+    host = hostimports.HostImports(backend=backend) if backend != "none" else None
+    vm = vmmod.VM(mod, host=host, pe=pe)
     vm.max_steps = args.steps
     vm.depth_limit = 32
     hdr = pe.data[:pe.size_of_headers]
@@ -300,14 +324,30 @@ def cmd_runapp(args):
 
         vm.lazy = lazy_lift
 
+    try:
+        bound = vm.bind_imports(pe)
+        print("IAT bound: %d imports" % bound)
+    except Exception as exc:
+        print("IAT bind failed: %s" % str(exc)[:120])
     vm.regs["rsp"] = vmmod.STACK_TOP - 8
     vm.regs["rcx"] = pe.image_base      # hInstance placeholder
     vm.mem[vmmod.STACK_TOP - 0x40000:vmmod.STACK_TOP] = bytes(0x40000)
     t0 = time.perf_counter()
     status = "returned"
     err = ""
+    call_name = getattr(args, "func_name", None)
+    if call_name:
+        if call_name not in mod.funcs:
+            print("function %s is not in the lifted module" % call_name)
+            return 2
+        vals = [int(x, 0) for x in (args.args or [])] + [0, 0, 0, 0]
+        if not args.args:
+            vals = [pe.image_base, 0, 0, 1]      # hInstance, prev, cmd, SW_SHOW
     try:
-        vm._run(mod.func(entry))
+        if call_name:
+            vm.call(call_name, vals[:4])
+        else:
+            vm._run(mod.func(entry))
     except Exception as exc:
         status = "stopped"
         err = str(exc)[:300]
@@ -322,6 +362,28 @@ def cmd_runapp(args):
         print("  " + ", ".join(sorted(vm.host.calls)[:8]))
     if vm.unknown_calls:
         print("unresolved imports: %s" % sorted(set(vm.unknown_calls))[:6])
+    pump_s = float(getattr(args, "pump", 0) or 0)
+    if pump_s and backend == "real" and getattr(host, "win32", None) and host.win32.hwnds:
+        import ctypes
+        from . import win32real as wr
+        hwnd, guest = next(iter(host.win32.hwnds.items()))
+        pname = host.win32._guest_wndproc(vm, guest)
+        print("pumping messages for hwnd %#x -> %s" % (hwnd, pname))
+        msg = wr.wintypes.MSG()
+        deadline = time.time() + pump_s
+        while time.time() < deadline:
+            if wr.user32.GetMessageW(ctypes.byref(msg), None, 0, 0) <= 0:
+                break
+            if int(getattr(msg, "message", 0)) == 0x0012:
+                break
+            try:
+                vm.call(pname, [int(getattr(msg, "hwnd", 0) or 0),
+                                int(getattr(msg, "message", 0)),
+                                int(getattr(msg, "wParam", 0)),
+                                int(getattr(msg, "lParam", 0))])
+            except Exception as exc:
+                print("  dispatch fault: %s" % str(exc)[:110])
+        print("paints: %d" % host.win32.paints)
     if err:
         print("stopped at: %s" % err)
     print("IR written to %s" % irp)
@@ -479,7 +541,13 @@ def main(argv=None):
     p.add_argument("binary")
     p.add_argument("--ir")
     p.add_argument("--load-ir", dest="load_ir", help="run an existing IR instead of lifting")
+    p.add_argument("--func", dest="func_name", help="call this function instead of the entry point")
+    p.add_argument("--args", nargs="*", default=None, help="integer arguments for --func")
+    p.add_argument("--backend", default="portable", choices=["portable", "real", "none"],
+                   help="Win32 backend: portable (offline), real (live windows), none")
     p.add_argument("--steps", type=int, default=2_000_000)
+    p.add_argument("--pump", type=float, default=0.0,
+                   help="seconds to keep pumping real window messages after the call")
     p.add_argument("--trace", type=int, default=0,
                    help="print the first N calls as a tree with return values")
     p.set_defaults(func=cmd_runapp)

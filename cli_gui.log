@@ -1,0 +1,7 @@
+IAT bound: 70 imports
+entry:  sub_140001125 (0x140001125)
+ran:    429 steps, 30 calls, 15.3 ms -> returned
+first calls: __IAT_start__ -> RegisterClassA -> CreateWindowExA -> __imp_DefWindowProcA -> __imp_DefWindowProcA -> __imp_DefWindowProcA
+host imports hit: 30 call(s), 10 distinct
+  __iat_start__, __imp_defwindowproca, beginpaint, createwindowexa, endpaint, getmessagea, registerclassa, showwindow
+pumping messages for hwnd 0x1a60046 -> sub_1400016D0

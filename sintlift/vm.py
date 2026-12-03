@@ -340,12 +340,45 @@ class VM:
         for off, val in ((0x08, top), (0x10, limit), (0x30, 0x8000), (0x60, 0x9000)):
             self.mem[0x8000 + off:0x8008 + off] = _st.pack("<Q", val)
 
+    def bind_imports(self, pe):
+        """Point every IAT slot at a distinguishable address the VM maps to a
+        host import, so `mov rax,[IAT]; call rax` works."""
+        self.import_thunks = {}
+        iat = getattr(pe, "iat", None) or {}
+        base = 0x7F000000
+        for i, (slot, name) in enumerate(iat.items()):
+            addr = base + i * 16
+            self.import_thunks[addr] = name
+            off = self._off(slot)
+            self.mem[off:off + 8] = addr.to_bytes(8, "little")
+        return len(self.import_thunks)
+
+    def normalize_code_ptr(self, target):
+        """Pointers may be stored image-relative; accept both forms."""
+        pe = getattr(self, "pe", None)
+        base = getattr(pe, "image_base", 0) if pe is not None else 0
+        if base and 0 < target < base:
+            return target + base
+        return target
+
     def func_at(self, va):
-        """Map a runtime code address to a lifted function name."""
+        """Map a runtime code address to a lifted function name.
+
+        Pointers inside the image may be stored image-relative (RVA) or as
+        absolute VAs depending on how the section was laid out, so both forms
+        are accepted.
+        """
         base = getattr(self, "image_base", 0) or 0
+        if not base:
+            pe = getattr(self, "pe", None)
+            base = getattr(pe, "image_base", 0) if pe is not None else 0
         for name, fn in self.mod.funcs.items():
             if fn.addr == va:
                 return name
+        if base and va < base:
+            for name, fn in self.mod.funcs.items():
+                if fn.addr == va + base:
+                    return name
         return None
 
     def handler_for(self, va):
@@ -374,12 +407,21 @@ class VM:
         # exactly as a real `call` would push a return address
         self.regs["rsp"] = (self.regs.get("rsp", STACK_TOP) - 8)
         self.depth += 1
+        # a host call may re-enter the guest (window procedures); keep the
+        # caller's complete register state so the outer frame survives
+        snapshot = dict(self.regs)
+        flags = dict(self.flags)
         try:
             self._run(fn)
         except _TailReturn as tail:
             return tail.value
         finally:
             self.depth -= 1
+            result = self.regs.get("rax", 0)
+            self.regs.clear()
+            self.regs.update(snapshot)
+            self.regs["rax"] = result
+            self.flags.update(flags)
         return self.regs["rax"]
 
     def _run(self, fn):
@@ -683,7 +725,17 @@ class VM:
             self.regs["rax"] = 0x7   # XCR0: SSE+AVX state enabled (documented stub)
             self.regs["rdx"] = 0
         elif k == "call-ind":
-            target = self.rd(op[1])
+            raw_target = self.rd(op[1])
+            thunk = getattr(self, "import_thunks", {}).get(raw_target)
+            target = self.normalize_code_ptr(raw_target)
+            if thunk is not None:
+                argv = [self.regs[r] for r in ("rcx", "rdx", "r8", "r9")]
+                self.calls.append((fn.name, thunk))
+                if self.host is not None:
+                    self.regs["rax"] = self.host.call(thunk, argv, self) & M64
+                else:
+                    self.regs["rax"] = 0
+                return
             name = self.func_at(target)
             if name is None and getattr(self, "lazy", None) is not None:
                 name = self.lazy(target)
@@ -698,7 +750,7 @@ class VM:
             self.regs.update(keep)
             self.regs["rax"] = res
         elif k == "jmp-ind":
-            target = self.rd(op[1])
+            target = self.normalize_code_ptr(self.rd(op[1]))
             for other_bid in fn.order:
                 if getattr(fn.blocks[other_bid], "addr", None) == target:
                     raise _JumpTo(other_bid)

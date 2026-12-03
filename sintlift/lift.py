@@ -85,9 +85,12 @@ def tr(op, insn=None):
     if isinstance(op, Mem):
         width = op.width or 8
         if op.seg in ("gs", "fs"):
-            # Win64 TEB access: thread-local block mapped at TEB_BASE
+            # Win64 TEB / TLS access: the TEB window starts at TEB_BASE, so a
+            # register-relative access becomes TEB_BASE + disp + reg*scale
+            base = (":" + op.base) if op.base else "_"
+            index = (":" + op.index) if op.index else "_"
             if op.base or op.index:
-                raise LiftError("seg-relative with register base not supported: %r" % (op,))
+                return ["m", base, index, op.scale, op.disp + TEB_BASE, width]
             return ["m", ["abs", TEB_BASE + op.disp], "_", 1, 0, width]
         if op.seg:
             raise LiftError("segment-relative memory not supported: %r" % (op,))
@@ -263,6 +266,12 @@ def _lift_one_raw(ins, fn, ctx=None):
     if k == "call":
         if ins.target_sym:
             callee = ins.target_sym.split("+")[0]
+            # mingw IAT thunks are named __imp_<WinAPI>: the import itself is
+            # what the host bridge can answer, so strip the pointer prefix
+            if callee.startswith("__imp_"):
+                callee = callee[6:]
+            if callee.startswith("__imp"):
+                callee = callee[5:]
             fn.calls.append(callee)
             return [["call", callee]]
         tgt = _indirect_target(ins, ctx)

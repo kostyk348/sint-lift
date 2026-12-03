@@ -26,10 +26,14 @@ STACK_TOP = 0x200000
 
 
 class HostImports:
-    def __init__(self, verbose=False, portable=True):
+    def __init__(self, verbose=False, portable=True, backend="portable"):
         self.portable = portable
+        self.backend = backend
         self.win32 = None
-        if portable:
+        if backend == "real":
+            from .win32real import Win32Real
+            self.win32 = Win32Real(vm=None, verbose=verbose)
+        elif backend == "portable" and portable:
             from .win32 import Win32Portable
             self.win32 = Win32Portable(verbose=verbose)
         self.calls = {}
@@ -62,6 +66,18 @@ class HostImports:
     # --- dispatch ---
     def call(self, name, args, vm):
         func = name.split("!")[-1].lower()
+        # Win64 passes arguments 5..N on the stack, above the 32-byte shadow
+        # space; host implementations may look at all of them
+        if getattr(vm, "regs", None) is not None:
+            rsp = vm.regs.get("rsp", 0)
+            extra = []
+            for i in range(4, 12):
+                try:
+                    off = vm._off(rsp + 0x20 + 8 * (i - 4))
+                    extra.append(int.from_bytes(bytes(vm.mem[off:off + 8]), "little"))
+                except Exception:
+                    extra.append(0)
+            args = [(a & 0xFFFFFFFFFFFFFFFF) for a in list(args) + extra]
         self.calls[func] = self.calls.get(func, 0) + 1
         if self.win32 is not None:
             res = self.win32.handle(func, self, vm, args)

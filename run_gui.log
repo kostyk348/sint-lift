@@ -1,0 +1,6 @@
+entry:  sub_140001125 (0x140001125)
+ran:    30 steps, 2 calls, 0.2 ms -> returned
+first calls: __IAT_start__ -> RegisterClassA
+host imports hit: 2 call(s), 2 distinct
+  __iat_start__, registerclassa
+IR written to gui.sx
