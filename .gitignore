@@ -16,3 +16,6 @@ tests/vectors.h
 tests/corpus.o
 tests/native.json
 hotwork/
+ir/smoke*
+*.map.json
+*.map.sx

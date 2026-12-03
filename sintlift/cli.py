@@ -32,8 +32,24 @@ def objdump_disasm(binary):
 def cmd_lift(args):
     text = objdump_disasm(args.binary)
     base = args.base or 0
-    lifted, failed, raw, order = lift.lift_module(text, base=base)
-    src = lift.module_ir(lifted, base=base, source=os.path.basename(args.binary))
+    # PE with .pdata: function boundaries must come from the exception
+    # directory, because release binaries carry no symbols at all
+    pe = None
+    try:
+        from . import pe as pemod
+        cand = pemod.PE(args.binary)
+        if len(cand.functions) >= 4:
+            pe = cand
+    except Exception:
+        pe = None
+    if pe is not None:
+        lifted, failed, raw, order = lift.lift_binary(pe, text)
+        base = 0
+        src = lift.module_ir(lifted, base=0, source=os.path.basename(args.binary),
+                             image_base=pe.image_base)
+    else:
+        lifted, failed, raw, order = lift.lift_module(text, base=base)
+        src = lift.module_ir(lifted, base=base, source=os.path.basename(args.binary))
     out = args.output or os.path.splitext(args.binary)[0] + ".sx"
     with open(out, "w", encoding="utf-8") as f:
         f.write(src)
@@ -140,7 +156,7 @@ def cmd_build(args):
                              cc=args.cc or _gcc())
     print("built %s in %.0f ms" % (exe, ms))
     if args.run:
-        rc, out, err = buildmod.run_exe(exe, None, args4[:4])
+        rc, out, err = buildmod.run_exe(exe, args.entry, args4[:4])
         print(out or err)
         print("exit", rc)
     return 0
@@ -317,6 +333,7 @@ def main(argv=None):
     p.add_argument("-o", "--output")
     p.add_argument("--image", help="original binary (embeds its image for globals)")
     p.add_argument("--args", nargs="*", default=[])
+    p.add_argument("--cc")
     p.add_argument("--run", action="store_true")
     p.set_defaults(func=cmd_build)
 
