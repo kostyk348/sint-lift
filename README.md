@@ -5,7 +5,7 @@
 [![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)](#)
 [![Deps](https://img.shields.io/badge/dependencies-none-brightgreen)](#)
 [![Lift](https://img.shields.io/badge/notepad.exe-386%2F386%20functions-0ea5e9)](#numbers)
-[![C](https://img.shields.io/badge/gcc%20-c-OK-22c55e)](#numbers)
+[![C](https://img.shields.io/badge/gcc%20--c-OK-22c55e)](#numbers)
 
 Лифтер машинного кода в редактируемые S-выражения: настоящий stripped-бинарник →
 функции по `.pdata` → IR → VM / C → механическая сверка с оригиналом.
