@@ -25,3 +25,14 @@
 - msvcrt-вход (`__wgetmainargs`, `__set_app_type`), `GetTickCount`.
 - Проверено: `winver.exe` → подлинный диалог «Windows: сведения» на Windows;
   тот же лифтнутый код через X11 открывает X-окно с текстом «Windows».
+
+## v2.4.0 — COM/WinRT-слой, charmap.exe открывает диалог
+- `VM._fake_method`: stub-объекты COM отвечают `S_OK`, `QueryInterface` пишет `*ppv`,
+  методы заполняют указательные аргументы свежим stub-объектом; `call-ind`/`jmp-ind`
+  понимают синтетические адреса (хвостовой вызов метода).
+- `RoGetActivationFactory`, HSTRING-шимы (`WindowsCreateString` и др.).
+- `LoadLibraryW/A` реально загружает DLL в хост-процесс (регистрация классов
+  вроде `RichEdit50W`), гостю возвращается фиктивный хендл.
+- Лифтер: косвенные вызовы через память (`call [rax+8]`).
+- Тест `corpus/com.c` → `test_com` возвращает 0 (успех).
+- `charmap.exe`: 76105 шагов, 5475 вызовов, окно «Character Map» создано.

@@ -121,6 +121,9 @@ class Win32Real:
             out.append(c)
         return out.decode("latin-1")
 
+    def _guest_proc(self, vm, addr):
+        return self._guest_wndproc(vm, addr)
+
     def _guest_wndproc(self, vm, addr):
         name = vm.func_at(addr)
         if name is None and getattr(vm, "lazy", None) is not None:
@@ -490,12 +493,47 @@ class Win32Real:
                 threading.Thread(target=closer, daemon=True).start()
             return int(shell32.ShellAboutW(args[0] or None, app, other, args[3] or None))
         if fn in ("loadlibraryw", "loadlibrarya", "loadlibraryexw", "loadlibraryexa"):
-            self._note("LoadLibrary -> fake handle")
+            # load the DLL for real: its window classes must register in this process
+            if not hasattr(self, "_real_libs"):
+                self._real_libs = {}
+            name = None
+            if fn in ("loadlibraryw", "loadlibraryexw"):
+                name = self._wstr(vm, args[0]) if args else None
+            else:
+                name = self._astr(vm, args[0]) if args else None
+            if name:
+                try:
+                    import ctypes as _ct
+                    handle = _ct.WinDLL("kernel32").LoadLibraryW(_ct.c_wchar_p(name))
+                    if handle:
+                        self._real_libs[name.lower()] = handle
+                        self._note("LoadLibraryW(%s) -> real %#x" % (name, handle))
+                except Exception:
+                    pass
             return 0x50000001
         if fn in ("getprocaddress",):
             return 0
         if fn in ("freelibrary", "freelibraryandexitthread"):
             return 1
+        if fn in ("rogetactivationfactory", "rogetactivationfactoryex"):
+            out = args[2] if len(args) > 2 else 0
+            stub = vm.make_stub() if hasattr(vm, "make_stub") else 0
+            if out and stub:
+                hi.gwrite(vm, out, stub.to_bytes(8, "little"))
+            self._note("RoGetActivationFactory -> stub %#x" % stub)
+            return 0 if stub else 0x80004005
+        if fn in ("windowscreatestring", "windowscreatestringh"):
+            src, ln, out = args[0], args[1], args[2]
+            buf = hi.g_alloc(16)
+            hi.gwrite(vm, buf, (src or 0).to_bytes(8, "little") + int(ln or 0).to_bytes(4, "little"))
+            if out:
+                hi.gwrite(vm, out, buf.to_bytes(8, "little"))
+            return 0
+        if fn in ("windowsgetstringrawbuffer",):
+            return 0
+        if fn in ("windowsdeletestring", "winrtuninitialize", "roinitialize",
+                  "roinitializeex"):
+            return 0
         if fn in ("cocreateinstance", "cocreateinstanceex", "cogetclassobject"):
             # hand out a guest-side stub object whose vtable entries are
             # synthetic addresses the VM answers (QI/AddRef/Release/E_NOTIMPL)

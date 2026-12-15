@@ -353,6 +353,54 @@ class VM:
             self.mem[off:off + 8] = addr.to_bytes(8, "little")
         return len(self.import_thunks)
 
+    def make_stub(self):
+        """Allocate a guest COM stub object (vtable of synthetic addresses)."""
+        if getattr(self, "fake_calls", None) is None:
+            self.fake_calls = {}
+        host = getattr(self, "host", None)
+        if host is None:
+            return 0
+        obj = host.g_alloc(16)
+        vt = host.g_alloc(8 * 16)
+        names = ["queryinterface", "addref", "release"] + ["m%d" % i for i in range(13)]
+        for i, method in enumerate(names):
+            addr = 0x7F100000 + (len(self.fake_calls) + 1) * 8
+            self.fake_calls[addr] = (method,)
+            self.put(vt + i * 8, addr)
+        self.put(obj, vt)
+        return obj
+
+    def put(self, addr, value, w=8):
+        off = self._off(addr)
+        self.mem[off:off + w] = (value & ((1 << (8 * w)) - 1)).to_bytes(w, "little")
+
+    def _fake_method(self, method, argv):
+        """Answer a synthetic COM stub method call."""
+        if method == "queryinterface":
+            ppv = argv[2] if len(argv) > 2 else 0
+            if ppv:
+                off2 = self._off(ppv)
+                self.mem[off2:off2 + 8] = (argv[0] & M64).to_bytes(8, "little")
+            return 0
+        if method == "addref":
+            return 2
+        if method == "release":
+            return 1
+        if not hasattr(self, "com_calls"):
+            self.com_calls = []
+        if len(self.com_calls) < 500:
+            self.com_calls.append((method, argv[0] if argv else 0))
+        # stub method: S_OK, and pointer-shaped arguments receive a fresh stub
+        for a in argv[1:]:
+            if a and (0x10000 <= a < 0x2000000 or 0x140000000 <= a < 0x140100000):
+                try:
+                    stub = self.make_stub()
+                    if stub:
+                        self.put(a, stub)
+                except Exception:
+                    pass
+        return 0
+
     def normalize_code_ptr(self, target):
         """Pointers may be stored image-relative; accept both forms."""
         pe = getattr(self, "pe", None)
@@ -731,23 +779,8 @@ class VM:
             raw_target = self.rd(op[1])
             fake = getattr(self, "fake_calls", {}).get(raw_target)
             if fake is not None:
-                method = fake[0]
-                argv = [self.regs[r] for r in ("rcx", "rdx", "r8", "r9")]
-                if method == "queryinterface":
-                    if len(argv) > 1 and argv[1]:
-                        off = self._off(argv[1])
-                        self.mem[off:off + 8] = argv[0].to_bytes(8, "little")
-                    self.regs["rax"] = 0            # S_OK
-                elif method == "addref":
-                    self.regs["rax"] = 2
-                elif method == "release":
-                    self.regs["rax"] = 1
-                else:
-                    if not hasattr(self, "com_calls"):
-                        self.com_calls = []
-                    if len(self.com_calls) < 500:
-                        self.com_calls.append((method, argv[0] if argv else 0))
-                    self.regs["rax"] = 0x80004001   # E_NOTIMPL
+                self.regs["rax"] = self._fake_method(
+                    fake[0], [self.regs[r] for r in ("rcx", "rdx", "r8", "r9")])
                 return
             thunk = getattr(self, "import_thunks", {}).get(raw_target)
             target = self.normalize_code_ptr(raw_target)
@@ -773,7 +806,14 @@ class VM:
             self.regs.update(keep)
             self.regs["rax"] = res
         elif k == "jmp-ind":
-            target = self.normalize_code_ptr(self.rd(op[1]))
+            raw_j = self.rd(op[1])
+            fakej = getattr(self, "fake_calls", {}).get(raw_j)
+            if fakej is not None:
+                res = self._fake_method(fakej[0],
+                                        [self.regs[r] for r in ("rcx", "rdx", "r8", "r9")])
+                self.regs["rax"] = res
+                raise _TailReturn(res)
+            target = self.normalize_code_ptr(raw_j)
             for other_bid in fn.order:
                 if getattr(fn.blocks[other_bid], "addr", None) == target:
                     raise _JumpTo(other_bid)

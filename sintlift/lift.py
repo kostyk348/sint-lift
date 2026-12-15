@@ -286,6 +286,9 @@ def _lift_one_raw(ins, fn, ctx=None):
         if ins.ops and isinstance(ins.ops[0], Reg):
             fn.gaps.append("indirect call via :%s at 0x%x" % (ins.ops[0].name, ins.addr))
             return [["call-ind", tr(ins.ops[0], ins)]]
+        if ins.ops and isinstance(ins.ops[0], Mem):
+            fn.gaps.append("indirect call via memory at 0x%x" % ins.addr)
+            return [["call-ind", tr(ins.ops[0], ins)]]
         if ins.target is not None:
             callee = "sub_%X" % ins.target
             fn.calls.append(callee)
