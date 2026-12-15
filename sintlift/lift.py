@@ -92,6 +92,11 @@ def tr(op, insn=None):
             if op.base or op.index:
                 return ["m", base, index, op.scale, op.disp + TEB_BASE, width]
             return ["m", ["abs", TEB_BASE + op.disp], "_", 1, 0, width]
+        if op.seg in ("cs", "ds", "es", "ss"):
+            # flat model: these selectors do not change the address
+            base = (":" + op.base) if op.base else "_"
+            index = (":" + op.index) if op.index else "_"
+            return ["m", base, index, op.scale, op.disp, width]
         if op.seg:
             raise LiftError("segment-relative memory not supported: %r" % (op,))
         if op.rip or op.base == "rip":
