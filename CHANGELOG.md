@@ -36,3 +36,11 @@
 - Лифтер: косвенные вызовы через память (`call [rax+8]`).
 - Тест `corpus/com.c` → `test_com` возвращает 0 (успех).
 - `charmap.exe`: 76105 шагов, 5475 вызовов, окно «Character Map» создано.
+
+## v2.5.0 — GDI-слой: контролы диалога charmap созданы
+- `SendMessageW` безопасно маршалит строки и списки (WM_SETTEXT/GETTEXT, CB_ADDSTRING/GETLBTEXT, LB_*).
+- Реальные GDI-объекты: `CreateFontW`, `CreateFontIndirectW`, `CreatePen`, `CreateSolidBrush`,
+  `SelectObject`, `CreateCompatibleDC/Bitmap`, `DeleteObject/DC`, `SetTextColor/BkColor/BkMode`,
+  `GetTextMetricsW`, `GetTextExtentPoint32W`, `FillRect`, `DrawTextW`, `GetGlyphIndicesW`.
+- `EnumFontFamiliesExW` с трамплином в гостевой callback (перечисление шрифтов).
+- `charmap.exe`: диалог «Character Map» с 20+ контролами из MUI-шаблона.

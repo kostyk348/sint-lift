@@ -232,6 +232,45 @@ class Win32Real:
         return None
 
     # ---- dispatch ------------------------------------------------------
+    def _enum_fonts(self, hi, vm, args):
+        """EnumFontFamiliesExW with a trampoline into the lifted callback."""
+        hdc, lp_lf, cb, lp_param, flags = args[0], args[1], args[2], args[3], args[4] or 0
+        lf = hi.gread(vm, lp_lf, 92) if lp_lf else bytes(92)
+        FONTENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_void_p,
+                                          ctypes.c_void_p, wintypes.DWORD, wintypes.LPARAM)
+        state = {"n": 0}
+
+        def _cb(pelfe, pntm, ftype, lparam):
+            state["n"] += 1
+            if state["n"] > 4000 or not cb:
+                return 0
+            try:
+                gfe = hi.g_alloc(1024)
+                gtm = hi.g_alloc(64)
+                try:
+                    hi.gwrite(vm, gfe, ctypes.string_at(pelfe, 348))
+                except Exception:
+                    pass
+                try:
+                    hi.gwrite(vm, gtm, ctypes.string_at(pntm, 60))
+                except Exception:
+                    pass
+                name = vm.func_at(cb)
+                if name is None:
+                    return 0
+                res = self.vm.call(name, [gfe, gtm, int(ftype), int(lparam)])
+                return 1 if res else 0
+            except Exception:
+                return 0
+
+        proc = FONTENUMPROC(_cb)
+        buf = ctypes.create_string_buffer(lf, 92)
+        gdi32.EnumFontFamiliesExW.argtypes = [wintypes.HDC, ctypes.c_void_p,
+                                              FONTENUMPROC, wintypes.LPARAM, wintypes.DWORD]
+        ok = gdi32.EnumFontFamiliesExW(wintypes.HDC(hdc), buf, proc, int(lp_param), int(flags))
+        self._note("EnumFontFamiliesExW -> %d fonts" % state["n"])
+        return int(ok)
+
     def handle(self, fn, hi, vm, args):
         if self.vm is None:
             self.vm = vm
@@ -464,8 +503,103 @@ class Win32Real:
             return int(user32.SendDlgItemMessageW(args[0], args[1], args[2], args[3], args[4]) or 0)
         if fn in ("getdlgitemtextw",):
             return int(user32.GetDlgItemTextW(args[0], args[1], None, 0) or 0)
+        if fn == "createfontw":
+            face = self._wstr(vm, args[13]) if len(args) > 13 and args[13] else ""
+            a13 = [int(a) for a in args[:13]]
+            return int(gdi32.CreateFontW(*([int(a) for a in args[:12]] + [a13[12]] +
+                                           [ctypes.c_wchar_p(face or "")])) or 0)
+        if fn in ("createfontindirectw", "createfontindirecta"):
+            raw = hi.gread(vm, args[0], 92)
+            return int(gdi32.CreateFontIndirectW(ctypes.create_string_buffer(raw, 92)) or 0)
+        if fn == "createpen":
+            return int(gdi32.CreatePen(int(args[0]), int(args[1]), int(args[2])) or 0)
+        if fn == "createsolidbrush":
+            return int(gdi32.CreateSolidBrush(int(args[0])) or 0)
+        if fn == "createhatchbrush":
+            return int(gdi32.CreateHatchBrush(int(args[0]), int(args[1])) or 0)
+        if fn == "deleteobject":
+            return int(gdi32.DeleteObject(wintypes.HGDIOBJ(args[0])) or 0)
+        if fn == "selectobject":
+            return int(gdi32.SelectObject(wintypes.HDC(args[0]),
+                                          wintypes.HGDIOBJ(args[1])) or 0)
+        if fn == "createcompatibledc":
+            return int(gdi32.CreateCompatibleDC(wintypes.HDC(args[0] or None)) or 0)
+        if fn == "createcompatiblebitmap":
+            return int(gdi32.CreateCompatibleBitmap(wintypes.HDC(args[0] or None),
+                                                    int(args[1]), int(args[2])) or 0)
+        if fn == "deletedc":
+            return int(gdi32.DeleteDC(wintypes.HDC(args[0])) or 0)
+        if fn == "settextcolor":
+            return int(gdi32.SetTextColor(wintypes.HDC(args[0]), int(args[1])) & 0xFFFFFFFF)
+        if fn == "setbkcolor":
+            return int(gdi32.SetBkColor(wintypes.HDC(args[0]), int(args[1])) & 0xFFFFFFFF)
+        if fn == "setbkmode":
+            return int(gdi32.SetBkMode(wintypes.HDC(args[0]), int(args[1]) or 0))
+        if fn == "getdevicecaps":
+            return int(gdi32.GetDeviceCaps(wintypes.HDC(args[0]), int(args[1])) or 0)
+        if fn == "gettextmetricsw":
+            tm = ctypes.create_string_buffer(64)
+            ok = gdi32.GetTextMetricsW(wintypes.HDC(args[0]), tm)
+            if args[1]:
+                hi.gwrite(vm, args[1], tm.raw[:60])
+            return int(ok)
+        if fn == "gettextextentpoint32w":
+            sz = wintypes.SIZE()
+            s2 = self._wstr(vm, args[2]) or ""
+            ok = gdi32.GetTextExtentPoint32W(wintypes.HDC(args[0]), ctypes.c_wchar_p(s2),
+                                             len(s2), ctypes.byref(sz))
+            if args[1]:
+                hi.gwrite(vm, args[1], bytes(ctypes.string_at(ctypes.byref(sz), 8)))
+            return int(ok)
+        if fn == "fillrect":
+            r = wintypes.RECT.from_buffer_copy(hi.gread(vm, args[1], 16))
+            return int(user32.FillRect(wintypes.HDC(args[0]), ctypes.byref(r),
+                                       wintypes.HBRUSH(args[2])) or 0)
+        if fn in ("drawtextw", "drawtexta"):
+            s2 = self._wstr(vm, args[1]) if fn.endswith("w") else self._astr(vm, args[1])
+            r = wintypes.RECT.from_buffer_copy(hi.gread(vm, args[2], 16))
+            buf = s2 or ""
+            r2 = user32.DrawTextW(wintypes.HDC(args[0]), ctypes.c_wchar_p(buf), len(buf),
+                                  ctypes.byref(r), int(args[4]))
+            if args[2]:
+                hi.gwrite(vm, args[2], bytes(ctypes.string_at(ctypes.byref(r), 16)))
+            return int(r2)
+        if fn == "enumfontfamiliesexw":
+            return self._enum_fonts(hi, vm, args)
+        if fn == "getglyphindicesw":
+            s2 = self._wstr(vm, args[1]) or ""
+            buf = (ctypes.c_ushort * max(1, len(s2)))()
+            r = gdi32.GetGlyphIndicesW(wintypes.HDC(args[0]), ctypes.c_wchar_p(s2), len(s2),
+                                       buf, int(args[3]))
+            if args[2]:
+                hi.gwrite(vm, args[2], bytes(buf)[:2 * max(1, len(s2))])
+            return int(r)
         if fn in ("sendmessagew",):
-            return int(user32.SendMessageW(args[0], args[1], args[2], args[3]) or 0)
+            hwnd, msg, wp, lp = args[0], args[1], args[2], args[3]
+            if msg == 0x000C:                       # WM_SETTEXT
+                return int(user32.SendMessageW(hwnd, msg, wp,
+                                               ctypes.c_wchar_p(self._wstr(vm, lp) or "")) or 0)
+            if msg == 0x000D:                       # WM_GETTEXT
+                cap = int(wp) if 0 < wp < 0x10000 else 1024
+                buf = ctypes.create_unicode_buffer(cap + 1)
+                r = user32.SendMessageW(hwnd, msg, cap, buf)
+                if lp:
+                    hi.gwrite(vm, lp, (buf.value[:cap] + "\0").encode("utf-16-le"))
+                return int(r or 0)
+            if msg == 0x000E:                       # WM_GETTEXTLENGTH
+                return int(user32.SendMessageW(hwnd, msg, 0, 0) or 0)
+            if msg in (0x0143, 0x0180):             # CB_ADDSTRING / LB_ADDSTRING
+                return int(user32.SendMessageW(hwnd, msg, 0,
+                                               ctypes.c_wchar_p(self._wstr(vm, lp) or "")) or 0)
+            if msg in (0x0148, 0x0189):             # CB_GETLBTEXT / LB_GETTEXT
+                buf = ctypes.create_unicode_buffer(512)
+                r = user32.SendMessageW(hwnd, msg, wp, buf)
+                if lp:
+                    hi.gwrite(vm, lp, (buf.value + "\0").encode("utf-16-le"))
+                return int(r or 0)
+            if msg in (0x0149, 0x018A):             # CB_GETLBTEXTLEN / LB_GETTEXTLEN
+                return int(user32.SendMessageW(hwnd, msg, wp, 0) or 0)
+            return int(user32.SendMessageW(hwnd, msg, wp, lp) or 0)
         if fn in ("showwindow",):
             user32.ShowWindow(args[0], args[1])
             return 1

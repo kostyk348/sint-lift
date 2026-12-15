@@ -1,15 +1,21 @@
-## v2.4.0 — COM/WinRT слой: charmap.exe открывает окно
+## v2.5.0 — GDI-слой и контролы диалога charmap
+
+`charmap.exe` создаёт диалог «Character Map» вместе с контролами из MUI-шаблона 13011:
 
 ```
-python -m sintlift pipeline C:/Windows/System32/charmap.exe --backend real --func sub_14001EC70 --pump 12
-  run   : steps=76105 calls=5475 -> 0x1
-  window: 4 created, 1 paints
-  окно:  #32770 "Character Map"  (docs/charmap.png)
+CHILD ... Static      'Ch&aracters to copy :'
+CHILD ... RICHEDIT50W ''
+CHILD ... Button      '&Select'
+CHILD ... Button      '&Copy'
+CHILD ... ComboBox    (font list)
+CHILD ... Static      '&Font :'
+...
 ```
 
-Что добавлено:
-- COM-заглушки: `S_OK`, `QueryInterface -> *ppv`, заполнение out-параметров, хвостовые вызовы в методы;
-- WinRT: `RoGetActivationFactory`, HSTRING;
-- `LoadLibraryW` грузит DLL по-настоящему (классы `RichEdit50W`);
-- лифтер: косвенные вызовы через память;
-- `tests/com_test` — `test_com` теперь 0 (успех).
+Добавлено:
+- безопасный `SendMessageW` (строки/списки);
+- GDI: шрифты, перья, кисти, DC/bitmap, цвета, метрики, `FillRect`, `DrawTextW`, `GetGlyphIndicesW`;
+- `EnumFontFamiliesExW` с трамплином в гостевой callback.
+
+Остаётся: кастомный контрол `CharGridWClass` рисует пусто (не хватает `GetObjectW`, `MoveToEx/LineTo`,
+`PatBlt`, `TranslateCharsetInfo`).

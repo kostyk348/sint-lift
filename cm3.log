@@ -1,0 +1,10 @@
+lint  : 680 functions (None failed, None gaps) -> ir\charmap.sx
+run   : sub_14001EC70  steps=86019 calls=6935 -> 0x1  (14022.4 ms)
+window: 4 created, 1 paints
+missing APIs (54): ADVAPI32.dll!EventRegister, ADVAPI32.dll!EventSetInformation, ADVAPI32.dll!RegEnumValueW, GDI32.dll!GetObjectW, GDI32.dll!LineTo, GDI32.dll!MoveToEx, GDI32.dll!PatBlt, GDI32.dll!TranslateCharsetInfo
+   error in sendmessagew: exception: access violation writing 0x00000080249C8D4C
+   error in sendmessagew: exception: access violation reading 0xFFFFFFFFFFFFFFFF
+   LoadStringW(113) -> 'Rich Text Format'
+   Dispatch msg=0x113 -> 0x0
+   pump deadline reached -> WM_QUIT
+   InitOnce begin 0x14004c540 -> pending=0
