@@ -72,3 +72,20 @@ DLGTEMPLATE в памяти (тогда нужен `CreateDialogIndirectParamW`)
 другого модуля/спутника. Следующий шаг: посмотреть в `sub_1400180E0`, откуда
 берётся `rdx` (какая константа/загрузка), и реализовать соответствующий вызов с
 трамплином DLGPROC → лифтнутая функция.
+
+## Обновление 3: диалог найден в MUI
+
+Шаблон `RT_DIALOG 101` лежит **не в exe, а в спутнике** `charmap.exe.mui`
+(`System32\en-US\charmap.exe.mui`, 8 диалогов: 101, 102, 13000-13003, 13011, 13012).
+В exe только иконки + редирект `MUI`.
+
+Реализовано:
+- `pe.resource_dir()` / `resource(type, id)` — исправлен разбор (ключ = имя, не язык);
+- `win32real`: `CreateDialogParamW` → шаблон из MUI → `CreateDialogIndirectParamW`
+  с `DLGPROC`-трамплином в лифтнутую функцию; форвардеры `GetDlgItem`,
+  `SetDlgItemTextW`, `Get/SetWindowLongPtrW`, `SetFocus`, `SendMessageW`.
+
+Текущее состояние: поток доходит до `sub_1400202B0`, где делает `jmp` по нулевому
+указателю (`dynamic jump to unknown address 0x0`). Следующий шаг — посмотреть,
+какой обратный вызов (callback) там ожидается (вероятно, из `SetWindowLongPtrW`
+/ `GetWindowLongPtrW` или из `Enum*`), и вернуть корректный указатель.

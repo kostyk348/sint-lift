@@ -216,7 +216,9 @@ class PE:
                     de = base + target
                     rva = int.from_bytes(self.data[de:de + 4], "little")
                     size = int.from_bytes(self.data[de + 4:de + 8], "little")
-                    out.append((path[0] if path else 0, key, rva, size))
+                    t_id = path[0] if len(path) > 0 else 0
+                    n_id = path[1] if len(path) > 1 else key
+                    out.append((t_id, n_id, rva, size))
 
         walk(base, 0, ())
         return out

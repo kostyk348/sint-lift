@@ -172,6 +172,10 @@ class Pipeline:
         vm.regs["rcx"] = self.pe.image_base
         vm.mem[vmmod.STACK_TOP - 0x40000:vmmod.STACK_TOP] = bytes(0x40000)
         self.vm = vm
+        try:
+            vm.exe_path = self.binary
+        except Exception:
+            pass
 
         if self.insns:
             vm.lazy = self._lazy

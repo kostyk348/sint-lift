@@ -33,6 +33,10 @@ user32.RegisterClassA.restype = wintypes.ATOM
 user32.GetMessageW.restype = ctypes.c_int
 user32.GetMessageA.restype = ctypes.c_int
 user32.BeginPaint.restype = wintypes.HDC
+user32.CreateDialogIndirectParamW.restype = wintypes.HWND
+user32.CreateDialogIndirectParamW.argtypes = [wintypes.HINSTANCE, ctypes.c_void_p,
+                                              wintypes.HWND, ctypes.c_void_p,
+                                              wintypes.LPARAM]
 user32.GetDC.restype = wintypes.HDC
 gdi32.GetStockObject.restype = wintypes.HGDIOBJ
 user32.RegisterClassA.argtypes = [ctypes.c_void_p]
@@ -142,6 +146,50 @@ class Win32Real:
             if msg == 0x0081:            # WM_NCCREATE must report success
                 return 1
             return res
+
+        cb = WNDPROC(proc)
+        self.trampolines.append(cb)
+        return cb
+
+
+    def _dialog_template(self, vm, res_id):
+        """RT_DIALOG from the app's MUI satellite (charmap keeps dialogs there)."""
+        import os as _os
+        from . import pe as _pemod
+        path = getattr(vm, "exe_path", None)
+        if not path:
+            return None
+        d = _os.path.dirname(path)
+        name = _os.path.basename(path)
+        cands = [_os.path.join(d, "en-US", name + ".mui"),
+                 _os.path.join(d, "ru-RU", name + ".mui"),
+                 path]
+        for c in cands:
+            if not _os.path.exists(c):
+                continue
+            try:
+                ex = _pemod.PE(c)
+                blob = ex.resource(5, res_id)
+                if blob:
+                    self._note("dialog template %d from %s (%d bytes)"
+                               % (res_id, _os.path.basename(c), len(blob)))
+                    return blob
+            except Exception:
+                continue
+        return None
+
+    def _dialog_proc(self, guest_addr):
+        vm = self.vm
+
+        def proc(hwnd, msg, wp, lp):
+            name = self._guest_proc(vm, guest_addr)
+            if name is None:
+                return 0
+            try:
+                return int(vm.call(name, [int(hwnd or 0), int(msg), int(wp), int(lp)]) & 0xFFFFFFFF)
+            except Exception as exc:
+                self._note("dlgproc fault: %s" % str(exc)[:120])
+                return 0
 
         cb = WNDPROC(proc)
         self.trampolines.append(cb)
@@ -333,6 +381,45 @@ class Win32Real:
             return 1
         if fn in ("initcommoncontrolsex", "initcommoncontrols"):
             self._note("InitCommonControlsEx -> 1")
+            return 1
+        if fn in ("createdialogparamw", "createdialogparamw"):
+            res_id = int(args[1]) if len(args) > 1 and int(args[1]) < 0x10000 else None
+            dlgproc = int(args[3]) if len(args) > 3 else 0
+            blob = self._dialog_template(vm, res_id) if res_id is not None else None
+            if blob is None:
+                self._note("CreateDialogParamW: no template for id %r" % (res_id,))
+                return 0
+            buf = ctypes.create_string_buffer(blob, len(blob))
+            self.keep.append(buf)
+            cb = self._dialog_proc(dlgproc)
+            hwnd = user32.CreateDialogIndirectParamW(args[0] or None,
+                                                     ctypes.cast(buf, ctypes.c_void_p),
+                                                     args[2] or None, cb, args[4] if len(args) > 4 else 0)
+            self.dlg_windows = getattr(self, "dlg_windows", [])
+            if hwnd:
+                self.dlg_windows.append(int(hwnd))
+                self.hwnds[int(hwnd)] = dlgproc
+            self._note("CreateDialogIndirectParamW -> %#x (err=%d)" % (int(hwnd or 0), ctypes.get_last_error()))
+            return int(hwnd or 0)
+        if fn in ("getdlgitem",):
+            return int(user32.GetDlgItem(args[0], args[1]) or 0)
+        if fn in ("setdlgitemtextw",):
+            s2 = self._wstr(vm, args[2])
+            return int(user32.SetDlgItemTextW(args[0], args[1], s2))
+        if fn in ("getwindowlongptrw", "getwindowlongw"):
+            return int(user32.GetWindowLongPtrW(args[0], args[1]) or 0)
+        if fn in ("setwindowlongptrw", "setwindowlongw"):
+            return int(user32.SetWindowLongPtrW(args[0], args[1], args[2]) or 0)
+        if fn in ("setfocus",):
+            return int(user32.SetFocus(args[0]) or 0)
+        if fn in ("senddlgitemmessagew",):
+            return int(user32.SendDlgItemMessageW(args[0], args[1], args[2], args[3], args[4]) or 0)
+        if fn in ("getdlgitemtextw",):
+            return int(user32.GetDlgItemTextW(args[0], args[1], None, 0) or 0)
+        if fn in ("sendmessagew",):
+            return int(user32.SendMessageW(args[0], args[1], args[2], args[3]) or 0)
+        if fn in ("showwindow",):
+            user32.ShowWindow(args[0], args[1])
             return 1
         if fn == "shellaboutw":
             app = self._wstr(vm, args[1]) if len(args) > 1 else None
