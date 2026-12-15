@@ -450,8 +450,10 @@ def emit_op(op, ind="  "):
         return ["%s%s" % (ind, wr(dst, "(uint64_t)(int64_t)(%s)" % f, width_of(dst)))]
     if k == "bswap":
         dst, w = op[1], op[2]
-        t = "uint64_t" if w == 8 else "uint32_t"
-        return ["%s = (uint64_t)__builtin_bswap%s((%s)%s);" % (dst[1:], "64" if w == 8 else "32", t, dst[1:])]
+        src = rd(dst, w)
+        if w == 8:
+            return [wr(dst, "__builtin_bswap64((uint64_t)%s)" % src, 8)]
+        return [wr(dst, "__builtin_bswap32((uint32_t)%s)" % src, 4)]
     if k == "packcvt":
         lanes, sw, tw, skind, trunc, dst, src = op[1:8]
         kind = "i" if skind == "i" else "f"

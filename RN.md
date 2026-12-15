@@ -1,21 +1,16 @@
-## v2.2.0 — Linux/X11 бэкенд: то же приложение открывает окно на Linux
+## v2.2.1 — реальное приложение целиком в переносимый C
 
-`win32x11.py` отвечает на те же имена (`RegisterClass*`, `CreateWindowEx*`,
-`TextOutA`, `BeginPaint/EndPaint`), но вызывает `libX11` (`XOpenDisplay`,
-`XCreateSimpleWindow`, `XMapWindow`, `XDrawString`, `XFlush`). IR и VM не меняются —
-меняется только рантайм-бэкенд.
+`bswap` в C-эмиттере использовал имена 32-битных регистров напрямую и ломал сборку.
+Исправлено на общие `rd()`/`wr()`.
 
-```
-python -m sintlift pipeline corpus/gui.exe --backend x11 --func WinMain
-```
-
-Проверка логики на любой ОС (подставная libX11, `tests/x11_backend.py`):
+Теперь **charmap.exe** (реальная Windows-утилита, 680 функций, 32 538 инструкций)
+эмитится целиком и собирается обычным gcc:
 
 ```
-X11 calls: ['open', 'window', 'map', 'text', 'text', ...]
-texts   : ['sint-lift: lifted Win32 window', 'this text is drawn by lifted code', ...]
-X11 backend: OK (6 draw calls)
+python -m sintlift emit charmap.sx -o charmap.c    → 680 функций, 2259 KiB
+gcc -c -O1 charmap.c -o charmap.o                  → OK, 588 965 байт
 ```
 
-Итого четыре бэкенда: `portable` (офлайн), `real` (живой USER32 на Windows),
-`x11` (Linux), `render` (SVG без ОС). CI прогоняет X11-тест на ubuntu-раннере.
+Это и есть путь переноса без Wine: логика приложения уже стандартный C,
+а обращения к ОС идут через имена Win32, которым соответствует сменный рантайм
+(`x11` на Linux, `render` для headless).
