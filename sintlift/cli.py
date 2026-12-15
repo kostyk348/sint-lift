@@ -581,7 +581,7 @@ def main(argv=None):
     p.add_argument("binary")
     p.add_argument("--workdir", default="ir")
     p.add_argument("--backend", default="portable",
-                   choices=["portable", "real", "render", "none"])
+                   choices=["portable", "real", "render", "x11", "none"])
     p.add_argument("--func", dest="func_name")
     p.add_argument("--out", default="scene.svg", help="SVG output for --backend render")
     p.add_argument("--steps", type=int, default=0, help="0 = no step limit")
