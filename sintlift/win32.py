@@ -139,7 +139,8 @@ class Win32Portable:
         if fn in ("registerclassexw", "registerclassexa"):
             self._register_class(hi, vm, args)
             return 1
-        if fn == "registerclassw":
+        if fn in ("registerclassw", "registerclassa"):
+            self._register_class(hi, vm, args)
             return 1
         if fn in ("createwindowexw", "createwindowexa", "createwindoww"):
             return self._ensure_window()

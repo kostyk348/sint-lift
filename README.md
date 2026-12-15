@@ -1,128 +1,124 @@
-![sint-lift](docs/banner.svg)
+# sint-lift
 
-# SINT-LIFT — ASM → S-выражения → C
+**x86-64 disassembly → S-expression IR → живое исполнение.**
 
-[![Python](https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white)](#)
-[![Deps](https://img.shields.io/badge/dependencies-none-brightgreen)](#)
-[![Lift](https://img.shields.io/badge/notepad.exe-386%2F386%20functions-0ea5e9)](#numbers)
-[![C](https://img.shields.io/badge/gcc%20--c-OK-22c55e)](#numbers)
+Не «ещё один дизассемблер», а полный цикл реверс-инжиниринга: берёшь PE-бинарник,
+получаешь читаемые S-выражения, **запускаешь их**, правишь и проверяешь наживую —
+и то же самое приложение может открыть настоящее окно Windows или нарисоваться
+в SVG на машине без Windows вообще.
 
-Лифтер машинного кода в редактируемые S-выражения: настоящий stripped-бинарник →
-функции по `.pdata` → IR → VM / C → механическая сверка с оригиналом.
+```
+objdump ──► x86.py ──► lift.py ──► IR (S-выражения) ──► vm.py ──► окно / SVG / результат
+                                         │
+                                         ├──► cemit.py ──► C ──► gcc ──► нативный exe
+                                         └──► hotpatch.py ──► правка ──► перезапуск
+```
 
-**RU** · [EN below](#english)
+[![Release](https://img.shields.io/github/v/release/kostyk348/sint-lift?sort=semver&color=0ea5e9)](https://github.com/kostyk348/sint-lift/releases)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/)
 
 ---
-
-## Числа (не обещания)
-
-Снято на `C:\Windows\System32\notepad.exe` — release-сборка Microsoft без символов:
-
-| | |
-|---|---|
-| функций в `.pdata` | 386 |
-| **лифтнуто функций** | **386 / 386 — 100.0 %** |
-| **лифтнуто инструкций** | **37 193 / 37 193 — 100.0 %** |
-| структурных gap (помечены в IR) | 87 |
-| разрешено IAT-слотов | 340 / 340 |
-| IR → C → `gcc -c` | 2.2 МБ C, **OK за 15 с** |
-| корпус: VM против нативного gcc | **896 / 896 векторов** |
-| корпус: IR → C против нативного gcc | **896 / 896**, `-Wall -Wextra` чисто |
-| реальный бинарник: повторное исполнение | сравнимые функции: **0 расхождений** |
-| **собранный из IR `.exe` против оригинала** | **9 / 9 вызовов совпали**, 0 расхождений |
-| хост-импорты в VM | memcpy/strlen/malloc + 14 WinAPI, smoke OK |
-| **SSE / x87 / switch-таблицы** | **14 / 14** проверок против нативного кода (float, double, long double, jump table) |
 
 ## Быстрый старт
 
 ```bash
-python -m sintlift lift-pe C:\Windows\System32\notepad.exe -o ir/notepad.sx
-python -m sintlift emit    ir/notepad.sx --compile      # 386 функций -> C -> .o
-python -m sintlift run     ir/notepad.sx sub_140001B28 0
-python -m sintlift build   ir/notepad.sx sub_140001B28 --image notepad.exe --args 0 --run
-#   -> sub_140001B28(0,0,0,0) = 365312 (0x59300)   == результат оригинального кода
-python -m sintlift map     C:\Windows\System32\notepad.exe
-python -m sintlift repl    ir/notepad.sx
+git clone https://github.com/kostyk348/sint-lift
+cd sint-lift
+
+# 1) лифт + карта бинарника одной командой
+python -m sintlift pipeline C:/Windows/System32/notepad.exe --skip-run
+
+# 2) настоящее окно: лифтнутый WinMain открывает окно Windows и рисует в нём
+python -m sintlift pipeline corpus/gui.exe --backend real --func WinMain --pump 8
+
+# 3) без Windows вообще: тот же код рисует окно в SVG (Linux / CI / контейнер)
+python -m sintlift pipeline corpus/gui.exe --backend render --func WinMain --out scene.svg
+
+# 4) правка функции в IR и повторный запуск — без патча бинарника
+python -m sintlift hotpatch --ir ir/gui.sx --func sub_1400016D0 --ret 0 --out p.sx
+python -m sintlift run-app corpus/gui.exe --load-ir p.sx --backend render
 ```
 
-Своя проверка на корпусе (ничего от Microsoft не нужно):
+## Что уже работает (числа, а не обещания)
+
+| Проверка | Результат |
+|---|---|
+| notepad.exe (stripped) | **450** функций, **39 091 / 39 091** инструкций, 340 импортов, 78 SEH-кадров |
+| charmap.exe | **680** функций (581 `.pdata` + 99 leaf), **32 538 / 32 538** инструкций, **0 отказов** |
+| Корпус (14 функций) | VM **896/896**, IR→C **896/896**, `gcc -Wall -Wextra` чисто |
+| SSE / x87 / switch-таблицы | **14/14** против нативного кода |
+| Живое окно | `RegisterClassW` + `CreateWindowExW` + `WndProc` лифтнутого кода, текст через настоящий GDI |
+| Headless-рендер | тот же WndProc → `scene.svg`, без USER32 |
+
+Примеры: `docs/screenshot-headless.svg` (рендер без ОС) · `docs/window.png` (живое окно).
+
+## Архитектура
+
+| Слой | Модуль | Что делает |
+|---|---|---|
+| Дизасм | `x86.py` | objdump → типизированные инструкции: ALU, SSE, x87, switch, сегменты, префиксы |
+| Лифт | `lift.py` | CFG, базовые блоки, x86 → S-выражения; функции вне `.pdata`; адреса блоков `:at` |
+| IR | `ir.py`, `sexpr.py` | единственный source of truth; читается человеком и ИИ |
+| Исполнение | `vm.py` | интерпретатор: стек, флаги, xmm, x87, `call/jmp-ind`, IAT-тандлы, ленивый лифт |
+| C-эмиссия | `cemit.py` | IR → C, независимая проверка паритета |
+| Рантайм | `hostimports.py` + `win32*.py` | бэкенды: `portable`, `real` (живые окна), `render` (SVG), `none` |
+| Правка | `hotpatch.py` | переписать функцию в IR и перезапустить |
+| Карта | `binmap.py`, `pe.py`, `pemap.py` | секции, функции, импорты, строки, граф вызовов, SEH |
+| Фреймворк | `framework.py` | `Pipeline` + `Shims` — единая точка входа и плагины API |
+
+Подробнее: [`FRAMEWORK.md`](FRAMEWORK.md).
+
+## Переносимость (Linux)
+
+IR не содержит ничего Windows-специфичного. Приложение общается с ОС через имена
+импортов, а их реализует сменный бэкенд:
+
+```
+                     ┌─ portable  (офлайн-заглушки)
+IR + VM (Python) ────┼─ real      (живой USER32/GDI через ctypes-трамплин)
+                     ├─ render    (SVG без ОС — работает на любой машине)
+                     └─ none      (только вычисления)
+```
+
+`--backend render` — это и есть перенос: тот же лифтнутый `WndProc` создаёт «окно»
+и рисует текст в SVG, не требуя ни USER32, ни X11, ни Wayland.
+
+## Расширение
+
+Новый Win32-вызов — одна функция в реестре `Shims`:
+
+```python
+from sintlift.framework import Pipeline, Shims
+
+s = Shims()
+
+@s.register("MyApiW")
+def my_api(hi, vm, args):
+    hi.gwrite(vm, args[0], b"hello\x00")
+    return 1
+
+p = Pipeline("app.exe", backend="real", shims=s)
+p.lift()
+p.run(func="WinMain", pump=5)
+```
+
+`run()` возвращает `missing_apis` — список того, что приложение звало, а рантайм не знал.
+Это готовая очередь работ для следующего шима.
+
+## Ограничения
+
+- Обработчики SEH разбираются и помечаются, но не исполняются (нет разворачивания стека).
+- Модели потоков в VM нет: приложения, создающие UI в рабочем потоке, до окна не доходят.
+- COM-объекты отдаются заглушкой с гостевой vtable (`S_OK` / `E_NOTIMPL`).
+- Скорость ядра VM на Python ≈ 0.5 млн инструкций/с; Rust-ядро — следующий шаг при необходимости.
+
+## Разработка
 
 ```bash
-python tests/harness.py     # 14 функций, 896 векторов: VM и C против gcc -O2
-python tests/coverage.py    C:\Windows\System32\notepad.exe
-python tests/diff_real.py   C:\Windows\System32\notepad.exe
+python tests/harness.py        # дифференциальный тест VM против нативного кода
+python tests/float_parity.py   # SSE / x87 / switch
+python tests/smoke.py          # 8 сквозных проверок CLI
 ```
 
-## Работа с любым бинарником (человеком или ИИ)
-
-```
-sintlift.cmd doctor          # есть ли objdump/gcc
-sintlift.cmd demo            # самодостаточный прогон на корпусе: lift -> VM -> .exe -> запуск
-sintlift.cmd app C:\Windows\System32
-otepad.exe
-    sintlift> map                 # 386 функций, 340 импортов, 3260 рёбер вызовов
-    sintlift> ls                  # список функций по размеру
-    sintlift> run sub_140001B28 0 # исполнение поднятой функции в VM
-    sintlift> exe sub_140001B28 0 # сборка и запуск через скомпилированный C
-    sintlift> strings Error       # поиск строк
-    sintlift> hot                 # правишь IR — результат пересчитывается сам
-```
-
-Тулчейн ищется автоматически (PATH, winlibs, Strawberry, MSYS2); переопределение —
-`SINTLIFT_OBJDUMP` / `SINTLIFT_GCC`.
-
-## Как выглядит IR
-
-```
-(:func sub_140001B28 :addr 0x140001b28 :params (:rcx) :ret :rax :calls ()
-  (:bb b0
-    (:sub :rsp 24)
-    (:mov :eax 23117)
-    (:cmp (:m (:abs 0x140000000) _ 1 0 2) :ax)
-    (:jcc :ne b16 b1))
-  (:bb b1
-    (:movsxd :rcx (:m (:abs 0x14000003c) _ 1 0 4))
-    (:mov :rdx (:const 0x140000000))
-    (:add :rcx :rdx)
-    (:cmp (:m :rcx _ 1 0 4) 17744)
-    ...))
-```
-
-Тот же текст читают VM, C-эмиттер и человек/ИИ. Правка текста → пересборка DLL →
-живая подмена указателя (`sintlift hot ir/corpus.sx --function crc32_step --args 4294967295 49`).
-
-## Где предел
-
-`jmp reg` (jump table), SSE-арифметика, x87, SEH, TLS/многопоточность, резолв импортов
-при повторном исполнении — перечислено с числами в [ARCHITECTURE.md](ARCHITECTURE.md#границы-честно).
-
-## Лицензия и границы применения
-
-Код лифтера — MIT. Разбор установленных бинарников для исследования/совместимости
-допустим, но **производные IR/код от проприетарных программ не публикуются**:
-в репозитории только собственные исходники и собственный корпус.
-
----
-
-## English
-
-**sint-lift** lifts x86-64 machine code into editable S-expressions. It recovers
-function boundaries from the PE exception directory (`.pdata`), so stripped release
-binaries work without symbols, decodes with `objdump`, builds a CFG, lowers to a small
-register-machine IR, and then executes that IR two ways: a Python VM and generated C
-compiled by gcc. Both are diffed against the original program.
-
-Measured on Microsoft's stripped `notepad.exe`: **386/386 functions, 37 193/37 193
-instructions lifted**, full C emission compiling with `gcc -c` (2.2 MB source, 15 s),
-**896/896** corpus vectors identical to native code in both engines, and **96/96**
-replayed calls of real functions matching the original bytes.
-
-```bash
-python -m sintlift lift-pe notepad.exe -o ir/notepad.sx
-python -m sintlift emit ir/notepad.sx --compile
-python tests/harness.py
-```
-
-Not supported yet: indirect `jmp reg` dispatch tables, SSE arithmetic, x87, SEH,
-TLS/threads, and import resolution when replaying original code out of context.
-Derived IR from proprietary binaries stays local and is never published.
+Лицензия: [MIT](LICENSE) · История: [`CHANGELOG.md`](CHANGELOG.md)

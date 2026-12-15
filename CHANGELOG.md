@@ -1,0 +1,20 @@
+# Changelog
+
+## v2.1.0 — headless-рендер (переносимость) и оформление
+- Новый бэкенд `render`: лифтнутый `WndProc` рисует окно в SVG без USER32 — доказательство переноса на любую ОС.
+- `--steps 0` снимает предел шагов.
+- README переписан, добавлены `LICENSE`, `CHANGELOG`, CI, скриншот headless-рендера.
+
+## v2.0.0 — универсальный фреймворк
+- `sintlift/framework.py`: `Pipeline` (lift → map → run → patch → emit_c) и `Shims` (реестр плагинов API).
+- `missing_apis` в отчёте прогона, ограниченный pump сообщений, `FRAMEWORK.md`.
+
+## v1.0.3 — COM-заглушка, v1.0.2 — InitOnce в real-бэкенде, v1.0.0 — живое окно из лифтнутого кода
+- Настоящий Win32-бэкенд: класс окна в живой USER32, ctypes-трамплин в лифтнутую функцию, GDI-рисование.
+- IAT-тандлы, аргументы Win64 со стека, переиспользуемые вызовы VM, `WM_NCCREATE → 1`.
+
+## v0.11.0 — bswap и упакованные конверсии (charmap 680/680)
+## v0.10.x — трассировка вызовов, LoadLibrary, hotpatch, реестр/COM/init-once
+## v0.9.0 — исправлена конвенция вызова (callee = caller_rsp − 8)
+## v0.7.0–0.8.0 — функции вне `.pdata`, `_initterm`, TEB, `charmap` 0 отказов
+## v0.5.0–0.6.0 — SSE, x87, switch-таблицы, `call-ind`, SEH-диагностика, `run-app`

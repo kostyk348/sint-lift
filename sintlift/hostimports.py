@@ -34,6 +34,9 @@ class HostImports:
         if backend == "real":
             from .win32real import Win32Real
             self.win32 = Win32Real(vm=None, verbose=verbose)
+        elif backend == "render":
+            from .win32render import Win32Render
+            self.win32 = Win32Render(vm=None, verbose=verbose)
         elif backend == "portable" and portable:
             from .win32 import Win32Portable
             self.win32 = Win32Portable(verbose=verbose)

@@ -137,7 +137,7 @@ class Pipeline:
         data = binmap.build(self.binary)
         return data
 
-    def run(self, func=None, args=None, pump=0.0, trace=0):
+    def run(self, func=None, args=None, pump=0.0, trace=0, scene=None):
         from . import hostimports, ir as irmod, vm as vmmod
 
         if self.module is None:
@@ -160,7 +160,7 @@ class Pipeline:
         self.host = host
 
         vm = vmmod.VM(self.module, host=host, pe=self.pe)
-        vm.max_steps = self.steps
+        vm.max_steps = self.steps if self.steps else 10 ** 12
         vm.mem[0:self.pe.size_of_headers] = self.pe.data[:self.pe.size_of_headers]
         for sec in self.pe.sections:
             n = min(sec["rawsize"], sec["vsize"] or sec["rawsize"]) if sec["rawsize"] else 0
@@ -220,6 +220,9 @@ class Pipeline:
 
         win32 = getattr(host, "win32", None)
         events = list(getattr(win32, "log", []) or []) if win32 is not None else []
+        scene_path = None
+        if scene and win32 is not None and hasattr(win32, "dump"):
+            scene_path = win32.dump(scene)
 
         if pump and win32 is not None:
             win32.deadline = time.time() + pump
@@ -235,6 +238,8 @@ class Pipeline:
             "paints": getattr(win32, "paints", 0) if win32 else 0,
             "backend_events": events[-12:],
             "missing_apis": sorted(getattr(host, "missing", {}) or {}),
+            "scene": scene_path,
+            "texts": list(getattr(win32, "texts", []) or []) if win32 else [],
         }
 
     def _pump(self, seconds):

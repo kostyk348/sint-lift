@@ -412,7 +412,8 @@ def cmd_pipeline(args):
     out = {"binary": args.binary, "backend": args.backend}
     out["lift"] = p.lift_report
     if not args.skip_run:
-        out["run"] = p.run(func=args.func_name, pump=args.pump, trace=args.trace)
+        out["run"] = p.run(func=args.func_name, pump=args.pump, trace=args.trace,
+                           scene=(args.out if args.backend == "render" else None))
     if args.json:
         print(_json.dumps(out, indent=2, ensure_ascii=False, default=str))
     else:
@@ -425,6 +426,10 @@ def cmd_pipeline(args):
                   % (r["function"], r["steps"], r["calls"], r["result"],
                      "  stopped: " + r["stopped"] if r["stopped"] else "", r["ms"]))
             print("window: %d created, %d paints" % (r["windows"], r["paints"]))
+            if r.get("texts"):
+                print("drawn : " + " | ".join(t[2] for t in r["texts"][:4]))
+            if r.get("scene"):
+                print("scene : %s" % r["scene"])
             miss = r.get("missing_apis") or []
             if miss:
                 print("missing APIs (%d): %s" % (len(miss), ", ".join(miss[:8])))
@@ -575,9 +580,11 @@ def main(argv=None):
     p = sub.add_parser("pipeline", help="lift -> map -> run in one command")
     p.add_argument("binary")
     p.add_argument("--workdir", default="ir")
-    p.add_argument("--backend", default="portable", choices=["portable", "real", "none"])
+    p.add_argument("--backend", default="portable",
+                   choices=["portable", "real", "render", "none"])
     p.add_argument("--func", dest="func_name")
-    p.add_argument("--steps", type=int, default=2_000_000)
+    p.add_argument("--out", default="scene.svg", help="SVG output for --backend render")
+    p.add_argument("--steps", type=int, default=0, help="0 = no step limit")
     p.add_argument("--pump", type=float, default=0.0)
     p.add_argument("--trace", type=int, default=0)
     p.add_argument("--force", action="store_true", help="re-lift instead of reusing the IR")
