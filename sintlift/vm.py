@@ -743,6 +743,10 @@ class VM:
                 elif method == "release":
                     self.regs["rax"] = 1
                 else:
+                    if not hasattr(self, "com_calls"):
+                        self.com_calls = []
+                    if len(self.com_calls) < 500:
+                        self.com_calls.append((method, argv[0] if argv else 0))
                     self.regs["rax"] = 0x80004001   # E_NOTIMPL
                 return
             thunk = getattr(self, "import_thunks", {}).get(raw_target)

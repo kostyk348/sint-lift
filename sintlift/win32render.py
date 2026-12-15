@@ -26,6 +26,12 @@ class Win32Render(Win32Portable):
             if s is not None:
                 self.texts.append((int(args[1]), int(args[2]), s))
             return 1
+        if fn == "shellaboutw":
+            app = self._read_str(vm, args[1], wide=True) if len(args) > 1 else "Windows"
+            other = self._read_str(vm, args[2], wide=True) if len(args) > 2 else ""
+            self.title = app or "Windows"
+            self.texts = [(24, 24, app or ""), (24, 52, other or "")]
+            return 1
         if fn in ("setwindowtexta", "setwindowtextw") and len(args) > 1:
             s = self._read_str(vm, args[1], wide=fn.endswith("w"))
             if s:

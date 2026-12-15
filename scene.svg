@@ -3,6 +3,4 @@
   <rect x="8" y="8" width="504" height="256" rx="6" fill="#ffffff" stroke="#9ca3af"/>
   <rect x="8" y="8" width="504" height="28" rx="6" fill="#1f2937"/>
   <text x="18" y="27" font-family="Segoe UI, sans-serif" font-size="13" fill="#f9fafb">sint-lift</text>
-  <text x="28" y="70" font-family="Consolas, monospace" font-size="15" fill="#111827">sint-lift: lifted Win32 window</text>
-  <text x="28" y="100" font-family="Consolas, monospace" font-size="15" fill="#111827">this text is drawn by lifted code</text>
 </svg>

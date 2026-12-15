@@ -331,6 +331,29 @@ class Win32Real:
             return 1
         if fn in ("initonceexecuteonce", "initoncerinitialize"):
             return 1
+        if fn == "shellaboutw":
+            app = self._wstr(vm, args[1]) if len(args) > 1 else None
+            other = self._wstr(vm, args[2]) if len(args) > 2 else None
+            self._note("ShellAboutW(%r, %r)" % (app, other))
+            shell32 = ctypes.WinDLL("shell32", use_last_error=True)
+            shell32.ShellAboutW.restype = ctypes.c_int
+            shell32.ShellAboutW.argtypes = [wintypes.HWND, wintypes.LPCWSTR,
+                                            wintypes.LPCWSTR, wintypes.HICON]
+            self.dialogs = getattr(self, "dialogs", [])
+            self.dialogs.append((app, other))
+            keep = float(getattr(self, "dialog_seconds", 0) or 0)
+
+            def closer():
+                import time as _t
+                _t.sleep(keep)
+                h = user32.FindWindowW("#32770", app) if app else None
+                if h:
+                    user32.PostMessageW(h, 0x0010, 0, 0)   # WM_CLOSE
+
+            if keep:
+                import threading
+                threading.Thread(target=closer, daemon=True).start()
+            return int(shell32.ShellAboutW(args[0] or None, app, other, args[3] or None))
         if fn in ("loadlibraryw", "loadlibrarya", "loadlibraryexw", "loadlibraryexa"):
             self._note("LoadLibrary -> fake handle")
             return 0x50000001
@@ -345,7 +368,7 @@ class Win32Real:
                 vm.fake_calls = {}
             obj = hi.g_alloc(16)
             vtable = hi.g_alloc(8 * 16)
-            names = ["queryinterface", "addref", "release"] + ["other"] * 13
+            names = ["queryinterface", "addref", "release"] + ["m%d" % i for i in range(13)]
             for i, method in enumerate(names):
                 addr = 0x7F100000 + (len(vm.fake_calls) + 1) * 8
                 vm.fake_calls[addr] = (method,)
