@@ -195,6 +195,40 @@ class PE:
     def seh_functions(self):
         return sorted(self.unwind)
 
+    def resource_dir(self):
+        """[(type_id, name_id, data_rva, size)] for every leaf resource."""
+        out = []
+        if len(self.dirs) < 3 or not self.dirs[2][0]:
+            return out
+        base = self.rva2off(self.dirs[2][0])
+
+        def walk(off, depth, path):
+            n_named = int.from_bytes(self.data[off + 12:off + 14], "little")
+            n_id = int.from_bytes(self.data[off + 14:off + 16], "little")
+            for i in range(n_named + n_id):
+                ent = off + 16 + i * 8
+                name = int.from_bytes(self.data[ent:ent + 4], "little")
+                target = int.from_bytes(self.data[ent + 4:ent + 8], "little")
+                key = name & 0xFFFF if not (name & 0x80000000) else name
+                if target & 0x80000000:
+                    walk(base + (target & 0x7FFFFFFF), depth + 1, path + (key,))
+                else:
+                    de = base + target
+                    rva = int.from_bytes(self.data[de:de + 4], "little")
+                    size = int.from_bytes(self.data[de + 4:de + 8], "little")
+                    out.append((path[0] if path else 0, key, rva, size))
+
+        walk(base, 0, ())
+        return out
+
+    def resource(self, rtype, rid):
+        """Bytes of one resource (e.g. rtype=5 RT_DIALOG)."""
+        for t, n, rva, size in self.resource_dir():
+            if t == rtype and n == rid:
+                off = self.rva2off(rva)
+                return self.data[off:off + size]
+        return None
+
     def strings(self, minlen=5, sections=(".rdata", ".data", ".text", ".rsrc")):
         out = []
         for s in self.sections:

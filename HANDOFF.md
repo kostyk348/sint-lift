@@ -61,3 +61,14 @@ WinMain sub_14001EC70
 b8 → b9, затем реализовать `CreateDialogParamW` (шаблон диалога — ресурс PE:
 `pe` уже умеет читать `.rsrc`, нужно передать его в `user32.CreateDialogParamW`),
 и то же самое в X11-бэкенде для переноса.
+
+## Обновление 2: CreateDialogParamW и ресурсы
+
+`sub_1400180E0` вызывает `CreateDialogParamW(rbx=hInst, rdx=id, 0, 0x14000xxxx=DLGPROC, 0)`.
+
+Но в ресурсах charmap **нет RT_DIALOG** (типы: 2 BITMAP, 3 ICON, 14 GROUP_ICON,
+16 VERSION, 24 MANIFEST + один именованный). Значит `rdx` — либо указатель на
+DLGTEMPLATE в памяти (тогда нужен `CreateDialogIndirectParamW`), либо id из
+другого модуля/спутника. Следующий шаг: посмотреть в `sub_1400180E0`, откуда
+берётся `rdx` (какая константа/загрузка), и реализовать соответствующий вызов с
+трамплином DLGPROC → лифтнутая функция.
