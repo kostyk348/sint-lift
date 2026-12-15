@@ -36,3 +36,28 @@ sub_14001A318 -> sub_140015E38
    Если нет — цепочка обрывается на CRT/инициализации, и разбирать нужно её.
 
 Инструменты: `trace_charmap2.py`, `trace_window.py`, `--trace N`, `hotpatch`.
+
+## Обновление: путь к диалогу найден и почти открыт
+
+```
+WinMain sub_14001EC70
+  b5  LoadLibraryW            -> теперь 0x50000001 (шим)
+  b6  RegCreateKeyExW         -> 0
+  b7  InitCommonControlsEx    -> 1, затем CoCreateInstance
+  b8  test [global 0x14004c490]
+  b9  call sub_1400180E0 -> CreateDialogParamW   ← окно charmap
+```
+
+Найдены и исправлены две реальные ошибки бэкенда:
+
+1. `CoCreateInstance(REFCLSID, pUnk, dwClsCtx, REFIID, void**)` — out-параметр это
+   **пятый** аргумент; код писал в четвёртый (затирал IID, указатель оставался нулевым).
+2. `InitCommonControlsEx` возвращал 0 (ложь) — теперь 1.
+
+Проверено после фикса: глобальный указатель `0x14004c490` = `0x100000` (наш stub-объект),
+т.е. `b8` должен уходить в `b9` и звать `CreateDialogParamW`.
+
+Дальше: включить трассировку блоков (`vm.trace_blocks`) и убедиться, что поток идёт
+b8 → b9, затем реализовать `CreateDialogParamW` (шаблон диалога — ресурс PE:
+`pe` уже умеет читать `.rsrc`, нужно передать его в `user32.CreateDialogParamW`),
+и то же самое в X11-бэкенде для переноса.

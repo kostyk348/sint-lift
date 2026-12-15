@@ -101,8 +101,9 @@ class Win32Portable:
             return 1
         if fn in ("cocreateinstance", "cocreateinstanceex", "cogetclassobject",
                   "cocreatefreezethreaded", "cogetobject"):
-            if args[3]:
-                hi.gwrite(vm, args[3], (0x70000000).to_bytes(8, "little"))
+            out = args[4] if len(args) > 4 else (args[3] if len(args) > 3 else 0)
+            if out:
+                hi.gwrite(vm, out, (0x70000000).to_bytes(8, "little"))
             return 0
         if fn in ("regcreatekeyexw", "regopenkeyexw", "regopenkeyw", "regcreatekeyw"):
             if fn.endswith("exw") and len(args) > 7 and args[7]:

@@ -331,6 +331,9 @@ class Win32Real:
             return 1
         if fn in ("initonceexecuteonce", "initoncerinitialize"):
             return 1
+        if fn in ("initcommoncontrolsex", "initcommoncontrols"):
+            self._note("InitCommonControlsEx -> 1")
+            return 1
         if fn == "shellaboutw":
             app = self._wstr(vm, args[1]) if len(args) > 1 else None
             other = self._wstr(vm, args[2]) if len(args) > 2 else None
@@ -374,7 +377,7 @@ class Win32Real:
                 vm.fake_calls[addr] = (method,)
                 hi.gwrite(vm, vtable + i * 8, addr.to_bytes(8, "little"))
             hi.gwrite(vm, obj, vtable.to_bytes(8, "little"))
-            out = args[3] if len(args) > 3 else args[2]
+            out = args[4] if len(args) > 4 else (args[3] if len(args) > 3 else 0)
             if out:
                 hi.gwrite(vm, out, obj.to_bytes(8, "little"))
             self._note("CoCreateInstance -> stub object %#x" % obj)
