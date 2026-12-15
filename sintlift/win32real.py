@@ -331,6 +331,13 @@ class Win32Real:
             return 1
         if fn in ("initonceexecuteonce", "initoncerinitialize"):
             return 1
+        if fn in ("loadlibraryw", "loadlibrarya", "loadlibraryexw", "loadlibraryexa"):
+            self._note("LoadLibrary -> fake handle")
+            return 0x50000001
+        if fn in ("getprocaddress",):
+            return 0
+        if fn in ("freelibrary", "freelibraryandexitthread"):
+            return 1
         if fn in ("cocreateinstance", "cocreateinstanceex", "cogetclassobject"):
             # hand out a guest-side stub object whose vtable entries are
             # synthetic addresses the VM answers (QI/AddRef/Release/E_NOTIMPL)
