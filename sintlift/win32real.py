@@ -213,15 +213,29 @@ class Win32Real:
             return user32.UpdateWindow(args[0])
         if fn in ("getmessagea", "getmessagew"):
             msg = wintypes.MSG()
-            r = user32.GetMessageW(ctypes.byref(msg), args[1] or None, args[2], args[3])
+            deadline = getattr(self, "deadline", None)
+            if deadline is None:
+                r = user32.GetMessageW(ctypes.byref(msg), args[1] or None,
+                                       args[2], args[3])
+            else:
+                import time as _time
+                r = 0
+                while _time.time() < deadline:
+                    if user32.PeekMessageW(ctypes.byref(msg), args[1] or None,
+                                           args[2], args[3], 1):
+                        r = 1
+                        break
+                    _time.sleep(0.01)
+                if r == 0:
+                    self._note("pump deadline reached -> WM_QUIT")
             if r > 0 and args[0]:
-                buf = (int(msg.hwnd) & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little")
-                buf += int(msg.message).to_bytes(4, "little") + b"\x00" * 4
-                buf += (int(msg.wParam) & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little")
-                buf += (int(msg.lParam) & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little")
-                buf += int(msg.time).to_bytes(4, "little")
-                buf += int(msg.pt.x).to_bytes(4, "little", signed=True)
-                buf += int(msg.pt.y).to_bytes(4, "little", signed=True)
+                buf = (int(getattr(msg, 'hwnd', 0) or 0) & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little")
+                buf += int(getattr(msg, 'message', 0) or 0).to_bytes(4, "little") + b"\x00" * 4
+                buf += (int(getattr(msg, 'wParam', 0) or 0) & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little")
+                buf += (int(getattr(msg, 'lParam', 0) or 0) & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little")
+                buf += int(getattr(msg, 'time', 0) or 0).to_bytes(4, "little")
+                buf += int(getattr(msg.pt, 'x', 0) or 0).to_bytes(4, "little", signed=True)
+                buf += int(getattr(msg.pt, 'y', 0) or 0).to_bytes(4, "little", signed=True)
                 hi.gwrite(vm, args[0], buf)
             return r
         if fn in ("dispatchmessagea", "dispatchmessagew"):

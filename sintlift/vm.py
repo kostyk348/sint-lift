@@ -431,6 +431,9 @@ class VM:
         bid = fn.order[0]
         while True:
             b = fn.blocks[bid]
+            tr = getattr(self, "trace_blocks", None)
+            if tr is not None and len(tr) < 20000:
+                tr.append((fn.name, b.bid, getattr(b, "addr", 0), b.term))
             try:
                 for op in b.ops:
                     self.steps += 1

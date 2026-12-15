@@ -26,7 +26,8 @@ STACK_TOP = 0x200000
 
 
 class HostImports:
-    def __init__(self, verbose=False, portable=True, backend="portable"):
+    def __init__(self, verbose=False, portable=True, backend="portable", extra=None):
+        self.extra = extra.table if hasattr(extra, "table") else (extra or {})
         self.portable = portable
         self.backend = backend
         self.win32 = None
@@ -66,6 +67,8 @@ class HostImports:
     # --- dispatch ---
     def call(self, name, args, vm):
         func = name.split("!")[-1].lower()
+        if self.extra and func in self.extra:
+            return self.extra[func](self, vm, args) & 0xFFFFFFFFFFFFFFFF
         # Win64 passes arguments 5..N on the stack, above the 32-byte shadow
         # space; host implementations may look at all of them
         if getattr(vm, "regs", None) is not None:

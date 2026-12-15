@@ -1,0 +1,9 @@
+lint  : 99 functions (None failed, None gaps) -> ir\gui.sx
+run   : WinMain  steps=637 calls=52 -> 0x0  (8009.3 ms)
+window: 1 created, 3 paints
+   wndproc msg=0x7f -> 0x0
+   wndproc msg=0x7f -> 0x0
+   wndproc msg=0x85 -> 0x0
+   wndproc msg=0x14 -> 0x0
+   wndproc msg=0xf -> 0x0
+   pump deadline reached -> WM_QUIT

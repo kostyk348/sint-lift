@@ -402,6 +402,37 @@ def cmd_hotpatch(args):
     return 0
 
 
+def cmd_pipeline(args):
+    """One command: lift -> map -> run, with the chosen runtime backend."""
+    from .framework import Pipeline
+    import json as _json
+    p = Pipeline(args.binary, workdir=args.workdir, backend=args.backend,
+                 steps=args.steps, verbose=args.verbose)
+    p.lift(force=args.force)
+    out = {"binary": args.binary, "backend": args.backend}
+    out["lift"] = p.lift_report
+    if not args.skip_run:
+        out["run"] = p.run(func=args.func_name, pump=args.pump, trace=args.trace)
+    if args.json:
+        print(_json.dumps(out, indent=2, ensure_ascii=False, default=str))
+    else:
+        lr = out["lift"]
+        print("lint  : %s functions (%s failed, %s gaps) -> %s"
+              % (lr.get("functions"), lr.get("failed"), lr.get("gaps"), lr.get("ir")))
+        r = out.get("run")
+        if r:
+            print("run   : %s  steps=%d calls=%d -> %#x%s  (%.1f ms)"
+                  % (r["function"], r["steps"], r["calls"], r["result"],
+                     "  stopped: " + r["stopped"] if r["stopped"] else "", r["ms"]))
+            print("window: %d created, %d paints" % (r["windows"], r["paints"]))
+            miss = r.get("missing_apis") or []
+            if miss:
+                print("missing APIs (%d): %s" % (len(miss), ", ".join(miss[:8])))
+            for ev in r["backend_events"][-6:]:
+                print("   " + ev)
+    return 0
+
+
 def cmd_doctor(args):
     od, cc = tools.doctor()
     if not od or not cc:
@@ -540,6 +571,20 @@ def main(argv=None):
     p.add_argument("--cc")
     p.add_argument("--run", action="store_true")
     p.set_defaults(func=cmd_build)
+
+    p = sub.add_parser("pipeline", help="lift -> map -> run in one command")
+    p.add_argument("binary")
+    p.add_argument("--workdir", default="ir")
+    p.add_argument("--backend", default="portable", choices=["portable", "real", "none"])
+    p.add_argument("--func", dest="func_name")
+    p.add_argument("--steps", type=int, default=2_000_000)
+    p.add_argument("--pump", type=float, default=0.0)
+    p.add_argument("--trace", type=int, default=0)
+    p.add_argument("--force", action="store_true", help="re-lift instead of reusing the IR")
+    p.add_argument("--skip-run", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--verbose", action="store_true")
+    p.set_defaults(func=cmd_pipeline)
 
     p = sub.add_parser("run-app", help="execute the entry point in the VM and report progress")
     p.add_argument("binary")

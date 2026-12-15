@@ -1,4 +1,4 @@
-(:module :arch "x86-64" :abi "win64" :base 0x0 :image_base 0x140000000 :source "gui.exe")
+(:module :arch "x86-64" :abi "win64" :base 0x0 :image_base 0x140000000 :source "gui")
 
 (:func sub_140003568 :addr 0x140003568 :params () :ret :rax :calls ("__imp___set_app_type" "__imp__set_invalid_parameter_handler" "__imp_abort" "__imp_exit" "__imp_signal" "__imp___C_specific_handler" "__imp_memcpy" "__imp__ismbblead" "__imp___setusermatherr" "__imp__set_new_mode" "__imp_calloc" "__imp_free" "__imp_malloc" "__imp___p__environ" "__imp___p__wenviron" "__imp_VirtualQuery" "__imp_VirtualProtect" "__imp_TlsGetValue" "__imp_Sleep" "__imp_SetUnhandledExceptionFilter" "__imp_LoadLibraryA" "__imp_LeaveCriticalSection" "__imp_InitializeCriticalSection" "__imp_GetStartupInfoA" "__imp_GetProcAddress" "__imp_GetModuleHandleA" "__imp_GetLastError" "__imp_FreeLibrary" "__imp_EnterCriticalSection" "__imp_DeleteCriticalSection")
   (:bb b0 :at 0x140003568
