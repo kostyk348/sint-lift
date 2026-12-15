@@ -18,3 +18,10 @@
 ## v0.9.0 — исправлена конвенция вызова (callee = caller_rsp − 8)
 ## v0.7.0–0.8.0 — функции вне `.pdata`, `_initterm`, TEB, `charmap` 0 отказов
 ## v0.5.0–0.6.0 — SSE, x87, switch-таблицы, `call-ind`, SEH-диагностика, `run-app`
+
+## v2.3.0 — реальное системное приложение: winver.exe на трёх платформах
+- `LoadStringW` и `RT_DIALOG` читаются из MUI-спутника (`charmap.exe.mui` / `winver.exe.mui`).
+- `ShellAboutW` в `real` (настоящий диалог Windows) и в `x11` (X-окно + `XDrawString`).
+- msvcrt-вход (`__wgetmainargs`, `__set_app_type`), `GetTickCount`.
+- Проверено: `winver.exe` → подлинный диалог «Windows: сведения» на Windows;
+  тот же лифтнутый код через X11 открывает X-окно с текстом «Windows».

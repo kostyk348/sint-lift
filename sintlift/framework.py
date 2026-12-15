@@ -215,6 +215,10 @@ class Pipeline:
         win32r = getattr(host, "win32", None)
         if pump and win32r is not None:
             win32r.deadline = time.time() + pump
+            try:
+                win32r.dialog_seconds = pump
+            except Exception:
+                pass
 
         try:
             result = vm.call(target, list(call_args)[:4])

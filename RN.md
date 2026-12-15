@@ -1,17 +1,24 @@
-## v2.2.3 — плоские сегменты (`ds:`/`es:`/`cs:`/`ss:`)
+## v2.3.0 — реальное системное приложение на трёх платформах
 
-`ds:0x8000...` (плоская модель) раньше валила лифт функции целиком.
-Теперь селекторы `cs/ds/es/ss` не меняют адрес — адресация обрабатывается как обычная.
+`winver.exe` (29 функций, 0 отказов лифта) проходит весь цикл:
 
 ```
-winver.exe: 28 функций / 1 отказ  ->  29 функций / 0 отказов
-charmap.exe: без изменений (680/680)
-корпус: VM 896/896
+# Windows: настоящий диалог «Windows: сведения»
+python -m sintlift pipeline C:/Windows/System32/winver.exe --backend real --func sub_1400019FC --pump 8
+  LoadStringW(101) -> 'Windows'
+  ShellAboutW('Windows', None)        -> диалог #32770, visible=True
+
+# Linux/X11: тот же лифтнутый код открывает X-окно и рисует текст
+tests/x11_winver.py
+  X11 calls: ['open', 'window', 'map', 'text']
+  texts: ['Windows']
+  winver on X11: OK
 ```
 
-## Почему выбран winver.exe
+Реализовано по ходу:
+- `LoadStringW` + `RT_DIALOG` из MUI-спутника (`en-US/*.mui`);
+- `ShellAboutW` в `real` (настоящий диалог) и `x11` (X-окно);
+- msvcrt-вход (`__wgetmainargs`, `__set_app_type`), `GetTickCount`;
+- `pe.mui_paths()`, `pe.resource_dir()` (исправлен разбор: ключ = имя, не язык).
 
-Реальная виндовая утилита (32 КБ), импортирует только `USER32/KERNEL32/msvcrt` — **без COM**.
-charmap, как показал обратный граф вызовов, создаёт окно в функциях
-`sub_14001BCB0`/`sub_140011BCC`, которые **недостижимы от entry** прямыми вызовами
-(путь идёт через COM/таблицы), поэтому без COM-слоя окно не появится.
+Скриншот: `docs/winver.png`.

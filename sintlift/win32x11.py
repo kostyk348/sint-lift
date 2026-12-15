@@ -67,6 +67,17 @@ class Win32X11(Win32Portable):
         if not self.display:
             raise RuntimeError("cannot open X display (set DISPLAY)")
 
+    def _wstr(self, vm, addr):
+        if not addr:
+            return None
+        out = bytearray()
+        for i in range(0, 8192, 2):
+            ch = bytes(vm.mem[vm._off(addr + i):vm._off(addr + i) + 2])
+            if len(ch) < 2 or ch == b"\x00\x00":
+                break
+            out += ch
+        return out.decode("utf-16-le", "replace")
+
     def _astr(self, vm, addr):
         if not addr:
             return None
@@ -110,6 +121,24 @@ class Win32X11(Win32Portable):
             if msg == WM_QUIT:
                 return 0
             self._fill_msg(hi, vm, args[0], msg if msg != WM_SIZE else WM_SIZE, 0, 0)
+            return 1
+        if fn == "shellaboutw":
+            app = self._wstr(vm, args[1]) if len(args) > 1 else "Windows"
+            other = self._wstr(vm, args[2]) if len(args) > 2 else ""
+            self._open()
+            lib = self._lib()
+            root = lib.XDefaultRootWindow(self.display)
+            self.window = lib.XCreateSimpleWindow(self.display, root, 100, 100, 480, 360,
+                                                  0, 0, 0xFFFFFF)
+            self.gc = lib.XCreateGC(self.display, self.window, 0, None)
+            lib.XMapWindow(self.display, self.window)
+            for i, line in enumerate((app or "Windows", other or "")):
+                if not line:
+                    continue
+                data = line.encode("utf-8", "replace")
+                lib.XDrawString(self.display, self.gc, 16, 32 + i * 28, data, len(data))
+                self.texts.append((16, 32 + i * 28, line))
+            lib.XFlush(self.display)
             return 1
         if fn in ("textouta", "textoutw"):
             s = self._wstr(vm, args[3]) if fn.endswith("w") else self._astr(vm, args[3])

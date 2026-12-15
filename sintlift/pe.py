@@ -231,6 +231,20 @@ class PE:
                 return self.data[off:off + size]
         return None
 
+    def mui_paths(self):
+        """MUI satellite files next to this binary."""
+        import os
+        d = os.path.dirname(self.path) if getattr(self, "path", None) else None
+        if not d:
+            return []
+        name = os.path.basename(self.path)
+        out = []
+        for lang in ("en-US", "ru-RU"):
+            c = os.path.join(d, lang, name + ".mui")
+            if os.path.exists(c):
+                out.append(c)
+        return out
+
     def strings(self, minlen=5, sections=(".rdata", ".data", ".text", ".rsrc")):
         out = []
         for s in self.sections:

@@ -195,6 +195,39 @@ class Win32Real:
         self.trampolines.append(cb)
         return cb
 
+
+    def _string_resource(self, vm, res_id):
+        """RT_STRING (6) lookup in the app's MUI satellite."""
+        import os as _os
+        from . import pe as _pemod
+        path = getattr(vm, "exe_path", None)
+        if not path:
+            return None
+        d = _os.path.dirname(path)
+        name = _os.path.basename(path)
+        block = res_id // 16 + 1
+        index = res_id % 16
+        for c in (_os.path.join(d, "en-US", name + ".mui"),
+                  _os.path.join(d, "ru-RU", name + ".mui")):
+            if not _os.path.exists(c):
+                continue
+            try:
+                ex = _pemod.PE(c)
+                blob = ex.resource(6, block)
+                if not blob:
+                    continue
+                off = 0
+                for i in range(index + 1):
+                    ln = int.from_bytes(blob[off:off + 2], "little")
+                    off += 2
+                    txt = blob[off:off + ln * 2].decode("utf-16-le", "replace")
+                    off += ln * 2
+                    if i == index:
+                        return txt
+            except Exception:
+                continue
+        return None
+
     # ---- dispatch ------------------------------------------------------
     def handle(self, fn, hi, vm, args):
         if self.vm is None:
@@ -401,6 +434,18 @@ class Win32Real:
                 self.hwnds[int(hwnd)] = dlgproc
             self._note("CreateDialogIndirectParamW -> %#x (err=%d)" % (int(hwnd or 0), ctypes.get_last_error()))
             return int(hwnd or 0)
+        if fn in ("loadstringw", "loadstringa"):
+            res_id = int(args[1]) if len(args) > 1 else 0
+            buf = int(args[2]) if len(args) > 2 else 0
+            cap = int(args[3]) if len(args) > 3 else 0
+            txt = self._string_resource(vm, res_id)
+            if txt is None:
+                return 0
+            data = (txt[:cap - 1] if cap else txt).encode("utf-16-le") + b"\x00\x00"
+            if buf:
+                hi.gwrite(vm, buf, data)
+            self._note("LoadStringW(%d) -> %r" % (res_id, txt[:40]))
+            return len(txt[:cap - 1] if cap else txt)
         if fn in ("getdlgitem",):
             return int(user32.GetDlgItem(args[0], args[1]) or 0)
         if fn in ("setdlgitemtextw",):

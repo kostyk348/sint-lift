@@ -63,6 +63,36 @@ class Win32Portable:
             self._post(WM_PAINT)
         return self.hwnd
 
+
+    def _mui_string(self, vm, res_id):
+        import os
+        from . import pe as _pemod
+        path = getattr(vm, "exe_path", None)
+        if not path:
+            return None
+        try:
+            ex = _pemod.PE(path)
+        except Exception:
+            return None
+        block, index = res_id // 16 + 1, res_id % 16
+        for c in ex.mui_paths():
+            try:
+                sat = _pemod.PE(c)
+                blob = sat.resource(6, block)
+                if not blob:
+                    continue
+                off = 0
+                for i in range(index + 1):
+                    ln = int.from_bytes(blob[off:off + 2], "little")
+                    off += 2
+                    txt = blob[off:off + ln * 2].decode("utf-16-le", "replace")
+                    off += ln * 2
+                    if i == index:
+                        return txt
+            except Exception:
+                continue
+        return None
+
     # ---- dispatch ------------------------------------------------------
     def handle(self, fn, hi, vm, args):
         """Return an int result, or None if this name is not ours."""
@@ -140,6 +170,17 @@ class Win32Portable:
         if fn in ("registerclassexw", "registerclassexa"):
             self._register_class(hi, vm, args)
             return 1
+        if fn in ("loadstringw", "loadstringa"):
+            res_id = int(args[1]) if len(args) > 1 else 0
+            buf = int(args[2]) if len(args) > 2 else 0
+            cap = int(args[3]) if len(args) > 3 else 0
+            txt = self._mui_string(vm, res_id)
+            if txt is None:
+                return 0
+            data = (txt[:cap - 1] if cap else txt).encode("utf-16-le") + b"\x00\x00"
+            if buf:
+                hi.gwrite(vm, buf, data)
+            return len(txt[:cap - 1] if cap else txt)
         if fn in ("registerclassw", "registerclassa"):
             self._register_class(hi, vm, args)
             return 1

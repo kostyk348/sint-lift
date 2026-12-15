@@ -337,6 +337,29 @@ def _tls_get(hi, vm, args):
     return getattr(hi, "tls", {}).get(args[0], 0)
 
 
+def _wgetmainargs(hi, vm, args):
+    """msvcrt __wgetmainargs: give the CRT argc/argv/envp."""
+    argc_p, argv_p, env_p = args[0], args[1], args[2]
+    name = hi.g_alloc(64)
+    hi.gwrite(vm, name, b"app.exe\x00")
+    argv = hi.g_alloc(16)
+    hi.gwrite(vm, argv, name.to_bytes(8, "little") + bytes(8))
+    envp = hi.g_alloc(8)
+    hi.gwrite(vm, envp, bytes(8))
+    if argc_p:
+        hi.gwrite(vm, argc_p, (1).to_bytes(4, "little"))
+    if argv_p:
+        hi.gwrite(vm, argv_p, argv.to_bytes(8, "little"))
+    if env_p:
+        hi.gwrite(vm, env_p, envp.to_bytes(8, "little"))
+    return 0
+
+
+def _gettickcount(hi, vm, args):
+    import time as _t
+    return int(_t.monotonic() * 1000) & 0xFFFFFFFF
+
+
 def _c_specific_handler(hi, vm, args):
     return 1            # EXCEPTION_CONTINUE_SEARCH
 
@@ -350,6 +373,12 @@ def _rtl_unwind(hi, vm, args):
 
 
 HOST = {
+    "__wgetmainargs": _wgetmainargs,
+    "__getmainargs": _wgetmainargs,
+    "__set_app_type": lambda hi, vm, args: 0,
+    "_cexit": lambda hi, vm, args: 0,
+    "gettickscount": _gettickcount,
+    "gettickcount": _gettickcount,
     "_initterm": _initterm,
     "_initterm_e": _initterm_e,
     "heapcreate": _heap_create,
