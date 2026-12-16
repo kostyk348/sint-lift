@@ -372,7 +372,38 @@ def _rtl_unwind(hi, vm, args):
     return 0
 
 
+def _crt_malloc(hi, vm, args):
+    n = int(args[0]) if args else 16
+    return hi.g_alloc(max(n, 16))
+
+
+def _crt_round(hi, vm, args):
+    import struct as _st
+    import math as _m
+    raw = hi.gread(vm, args[0], 8) if args and args[0] else b"\0" * 8
+    x = _st.unpack("<d", raw)[0]
+    y = _m.floor(x + 0.5) if x >= 0 else _m.ceil(x - 0.5)
+    return int(y) & 0xFFFFFFFFFFFFFFFF
+
+
+def _crt_noop(hi, vm, args):
+    return 0
+
+
+def _crt_vswprintf(hi, vm, args):
+    return 0xFFFFFFFF
+
+
 HOST = {
+    "_o_malloc": _crt_malloc,
+    "_o_calloc": _crt_malloc,
+    "_o_realloc": _crt_malloc,
+    "_o_free": _crt_noop,
+    "_o__callnewh": _crt_noop,
+    "_o_round": _crt_round,
+    "_o___stdio_common_vswprintf": _crt_vswprintf,
+    "_o__register_onexit_function": _crt_noop,
+    "_cxxthrowexception": _crt_noop,
     "__wgetmainargs": _wgetmainargs,
     "__getmainargs": _wgetmainargs,
     "__set_app_type": lambda hi, vm, args: 0,

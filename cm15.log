@@ -1,0 +1,10 @@
+lint  : 680 functions (None failed, None gaps) -> ir\charmap.sx
+run   : sub_14001EC70  steps=938267 calls=163786 -> 0x0  (57030.7 ms)
+window: 4 created, 2 paints
+missing APIs (13): KERNEL32.dll!FindClose, KERNEL32.dll!FindFirstFileW, KERNEL32.dll!FindNextFileW, KERNEL32.dll!GetLocaleInfoW, KERNEL32.dll!IsValidCodePage, KERNEL32.dll!lstrlenW, USER32.dll!DrawFocusRect, USER32.dll!GetKeyboardLayout
+   Dispatch msg=0xf -> 0x0
+   Dispatch msg=0xf -> 0x0
+   Dispatch msg=0xf -> 0x0
+   Dispatch msg=0xf -> 0x0
+   pump deadline reached -> WM_QUIT
+   InitOnce begin 0x14004c540 -> pending=0

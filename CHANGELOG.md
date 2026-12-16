@@ -44,3 +44,13 @@
   `GetTextMetricsW`, `GetTextExtentPoint32W`, `FillRect`, `DrawTextW`, `GetGlyphIndicesW`.
 - `EnumFontFamiliesExW` с трамплином в гостевой callback (перечисление шрифтов).
 - `charmap.exe`: диалог «Character Map» с 20+ контролами из MUI-шаблона.
+
+## v2.5.1 (в работе) — диалог charmap: инициализация пошла
+- `vm.py`: восстановлен `import struct` (NameError внутри `WM_INITDIALOG`).
+- `DispatchMessageW` отдаётся настоящему USER32 (диалоговый менеджер, `DefDlgProc`, отрисовка).
+- `RegisterClassW`/`CreateWindowEx`/`CreateDialogIndirectParamW` получают реальный HINSTANCE
+  хоста: гостевой VA (`0x140000000`) заставлял USER32 зондировать «модуль» и ронять AV.
+- `SendMessageW`: lParam-указатели на гостевую память не уходят в USER32 (раньше — AV).
+- Pump-дедлайн стартует с первого `GetMessage`, а не до долгого лифта/инициализации.
+- Диалог `charmap` теперь проходит `WM_INITDIALOG`; остаётся AV внутри USER32 при `EnableWindow`
+  в этом пути — окно создаётся, контролы видны, но взаимодействие ещё не работает.

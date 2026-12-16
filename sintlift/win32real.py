@@ -16,6 +16,99 @@ user32 = ctypes.WinDLL("user32", use_last_error=True)
 gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
+for _fn, _args, _rt in [
+    ("GetClassNameW", [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
+    ("GetFontData", [ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint], ctypes.c_uint),
+]:
+    try:
+        _f = getattr(user32 if _fn == "GetClassNameW" else gdi32, _fn)
+        _f.argtypes = _args
+        _f.restype = _rt
+    except Exception:
+        pass
+
+# ---- signatures for the extended shims (handles are 64-bit: never default to c_int)
+for _fn, _args in {
+    "MoveToEx": [wintypes.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_void_p],
+    "LineTo": [wintypes.HDC, ctypes.c_int, ctypes.c_int],
+    "PatBlt": [wintypes.HDC, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.DWORD],
+    "TranslateCharsetInfo": [ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD],
+    "GetObjectW": [wintypes.HGDIOBJ, ctypes.c_int, ctypes.c_void_p],
+    "EnumFontFamiliesExW": [wintypes.HDC, ctypes.c_void_p, ctypes.c_void_p, wintypes.LPARAM, wintypes.DWORD],
+    "CreateFontW": [ctypes.c_int] * 13 + [wintypes.LPCWSTR],
+    "CreateFontIndirectW": [ctypes.c_void_p],
+    "CreatePen": [ctypes.c_int, ctypes.c_int, wintypes.DWORD],
+    "CreateSolidBrush": [wintypes.DWORD],
+    "CreateHatchBrush": [ctypes.c_int, wintypes.DWORD],
+    "DeleteObject": [ctypes.c_void_p],
+    "SelectObject": [ctypes.c_void_p, ctypes.c_void_p],
+    "CreateCompatibleDC": [ctypes.c_void_p],
+    "CreateCompatibleBitmap": [ctypes.c_void_p, ctypes.c_int, ctypes.c_int],
+    "DeleteDC": [ctypes.c_void_p],
+    "SetTextColor": [ctypes.c_void_p, wintypes.DWORD],
+    "SetBkColor": [ctypes.c_void_p, wintypes.DWORD],
+    "SetBkMode": [ctypes.c_void_p, ctypes.c_int],
+    "GetDeviceCaps": [ctypes.c_void_p, ctypes.c_int],
+    "GetTextMetricsW": [ctypes.c_void_p, ctypes.c_void_p],
+    "GetTextExtentPoint32W": [ctypes.c_void_p, wintypes.LPCWSTR, ctypes.c_int, ctypes.c_void_p],
+    "GetGlyphIndicesW": [ctypes.c_void_p, wintypes.LPCWSTR, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD],
+}.items():
+    try:
+        _f = getattr(gdi32, _fn)
+        _f.argtypes = _args
+        _f.restype = ctypes.c_longlong if _fn in ("CreateFontW", "CreateFontIndirectW",
+                                                  "CreatePen", "CreateSolidBrush",
+                                                  "CreateHatchBrush", "SelectObject",
+                                                  "CreateCompatibleDC", "CreateCompatibleBitmap",
+                                                  "GetObjectW") else ctypes.c_int
+    except Exception:
+        pass
+
+for _fn, _args, _rt in [
+    ("GetSysColor", [ctypes.c_int], ctypes.c_ulong),
+    ("GetWindowDC", [wintypes.HWND], ctypes.c_void_p),
+    ("GetWindowRect", [wintypes.HWND, ctypes.c_void_p], wintypes.BOOL),
+    ("GetWindowTextLengthW", [wintypes.HWND], ctypes.c_int),
+    ("MoveWindow", [wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.BOOL], wintypes.BOOL),
+    ("SetWindowPos", [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint], wintypes.BOOL),
+    ("EnableWindow", [wintypes.HWND, wintypes.BOOL], wintypes.BOOL),
+    ("IsWindowEnabled", [wintypes.HWND], wintypes.BOOL),
+    ("ClientToScreen", [wintypes.HWND, ctypes.c_void_p], wintypes.BOOL),
+    ("ScreenToClient", [wintypes.HWND, ctypes.c_void_p], wintypes.BOOL),
+    ("LoadIconW", [wintypes.HINSTANCE, ctypes.c_void_p], ctypes.c_void_p),
+    ("MapDialogRect", [wintypes.HWND, ctypes.c_void_p], wintypes.BOOL),
+    ("GetAncestor", [wintypes.HWND, ctypes.c_uint], wintypes.HWND),
+    ("GetDpiForWindow", [wintypes.HWND], ctypes.c_uint),
+    ("GetWindowInfo", [wintypes.HWND, ctypes.c_void_p], wintypes.BOOL),
+    ("EnumChildWindows", [wintypes.HWND, ctypes.c_void_p, wintypes.LPARAM], wintypes.BOOL),
+    ("SendMessageW", [wintypes.HWND, ctypes.c_uint, wintypes.WPARAM, ctypes.c_void_p], ctypes.c_longlong),
+    ("EnumSystemCodePagesW", [ctypes.c_void_p, wintypes.DWORD], wintypes.BOOL),
+    ("FillRect", [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p], ctypes.c_int),
+    ("DrawTextW", [ctypes.c_void_p, wintypes.LPCWSTR, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint], ctypes.c_int),
+]:
+    try:
+        _f = getattr(user32, _fn)
+        _f.argtypes = _args
+        _f.restype = _rt
+    except Exception:
+        pass
+
+for _fn, _args, _rt in [
+    ("MulDiv", [ctypes.c_int, ctypes.c_int, ctypes.c_int], ctypes.c_int),
+    ("GetACP", [], ctypes.c_uint),
+    ("ExpandEnvironmentStringsW", [wintypes.LPCWSTR, wintypes.LPWSTR, wintypes.DWORD], wintypes.DWORD),
+    ("GetSystemDirectoryW", [wintypes.LPWSTR, wintypes.UINT], wintypes.UINT),
+    ("GetWindowsDirectoryW", [wintypes.LPWSTR, wintypes.UINT], wintypes.UINT),
+    ("GetLastError", [], wintypes.DWORD),
+    ("SetLastError", [wintypes.DWORD], None),
+]:
+    try:
+        _f = getattr(kernel32, _fn)
+        _f.argtypes = _args
+        _f.restype = _rt
+    except Exception:
+        pass
+
 LRESULT = ctypes.c_longlong
 WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wintypes.HWND, wintypes.UINT,
                              wintypes.WPARAM, wintypes.LPARAM)
@@ -185,13 +278,27 @@ class Win32Real:
         vm = self.vm
 
         def proc(hwnd, msg, wp, lp):
-            name = self._guest_proc(vm, guest_addr)
-            if name is None:
-                return 0
+            lg = getattr(self, "dlg_log", None)
+            if lg is None:
+                lg = self.dlg_log = []
             try:
-                return int(vm.call(name, [int(hwnd or 0), int(msg), int(wp), int(lp)]) & 0xFFFFFFFF)
+                name = self._guest_proc(vm, guest_addr)
+                if name is None:
+                    if len(lg) < 300:
+                        lg.append(("NOGUEST %#x" % guest_addr, int(msg), int(wp or 0), 0))
+                    return 0
+                res = int(vm.call(name, [int(hwnd or 0), int(msg), int(wp), int(lp)]) & 0xFFFFFFFF)
+                if len(lg) < 300:
+                    lg.append((name, int(msg), int(wp or 0), res))
+                return res
             except Exception as exc:
-                self._note("dlgproc fault: %s" % str(exc)[:120])
+                if len(lg) < 300:
+                    lg.append(("FAULT", int(msg), str(exc)[:100], 0))
+                try:
+                    import traceback as _tb
+                    self.dlg_tb = _tb.format_exc()[-1200:]
+                except Exception:
+                    pass
                 return 0
 
         cb = WNDPROC(proc)
@@ -271,14 +378,85 @@ class Win32Real:
         self._note("EnumFontFamiliesExW -> %d fonts" % state["n"])
         return int(ok)
 
+    def _enum_child(self, hi, vm, args):
+        """EnumChildWindows with a trampoline into the lifted callback."""
+        hwnd, cb, lparam = args[0], args[1], args[2]
+        if not cb:
+            return 0
+        state = {"n": 0}
+        PROC = ctypes.WINFUNCTYPE(ctypes.c_int, wintypes.HWND, wintypes.LPARAM)
+
+        def _cb(child, lp):
+            state["n"] += 1
+            if state["n"] > 4000:
+                return 0
+            try:
+                name = vm.func_at(cb)
+                if name is None:
+                    return 0
+                res = self.vm.call(name, [int(child), int(lp or 0)])
+                return 1 if res else 0
+            except Exception:
+                return 0
+
+        proc = PROC(_cb)
+        ok = user32.EnumChildWindows(args[0] or None, proc, int(lparam))
+        return int(ok)
+
+    def _enum_codepages(self, hi, vm, args):
+        """EnumSystemCodePagesW: feed a few code pages to the guest callback."""
+        cb, flags = args[0], args[1] or 0
+        if not cb:
+            return 0
+        state = {"n": 0}
+        PROC = ctypes.WINFUNCTYPE(ctypes.c_int, wintypes.LPCWSTR)
+        # CP_INSTALLED=1, CP_SUPPORTED=2
+        pages = ["65001", "1252", "1251", "1250", "437"] if flags in (1, 2) else ["65001"]
+
+        def _cb(name):
+            state["n"] += 1
+            if state["n"] > 8:
+                return 0
+            try:
+                g = hi.g_alloc(16)
+                hi.gwrite(vm, g, (name + "\0").encode("utf-16-le"))
+                fn = vm.func_at(cb)
+                if fn is None:
+                    return 0
+                res = self.vm.call(fn, [g])
+                return 1 if res else 0
+            except Exception:
+                return 0
+
+        proc = PROC(_cb)
+        for name in pages:
+            if not proc(name):
+                break
+        return 1
+
     def handle(self, fn, hi, vm, args):
         if self.vm is None:
             self.vm = vm
         try:
+            import os as _os
+            if _os.environ.get("SL_TRACE"):
+                print("[api] %-28s %s" % (fn, [hex(int(a)) if isinstance(a, int) else a for a in args[:5]]), flush=True)
             return self._handle(fn, hi, vm, args)
         except Exception as exc:
             self._note("error in %s: %s" % (fn, str(exc)[:120]))
             return 0
+
+    def _hinst(self):
+        """Real host module handle: USER32 probes HINSTANCE and a guest VA faults."""
+        h = getattr(self, "_hinst_val", None)
+        if h is None:
+            try:
+                kernel32.GetModuleHandleW.restype = ctypes.c_void_p
+                kernel32.GetModuleHandleW.argtypes = [wintypes.LPCWSTR]
+                h = self._hinst_val = int(kernel32.GetModuleHandleW(None) or 0)
+            except Exception:
+                h = self._hinst_val = 0
+        return h or None
 
     def _handle(self, fn, hi, vm, args):
         if fn in ("registerclassa", "registerclassw"):
@@ -293,14 +471,20 @@ class Win32Real:
             wc = WNDCLASS()
             wc.style = 0
             wc.lpfnWndProc = ctypes.cast(cb, ctypes.c_void_p)
-            wc.hInstance = hinst or None
+            wc.hInstance = self._hinst()
             wc.hbrBackground = hbr
             name_buf = (ctypes.create_unicode_buffer(cls or "SintLift") if wide
                         else ctypes.create_string_buffer((cls or "SintLift").encode()))
             self.keep.append(name_buf)
             wc.lpszClassName = ctypes.cast(name_buf, ctypes.c_void_p)
+            import os as _os2
+            if _os2.environ.get("SL_TRACE"):
+                print("[rc] wide=%s cls=%r wndproc=%#x hinst=%#x hbr=%#x name=%#x size=%d"
+                      % (wide, cls, wndproc, hinst, hbr, name_ptr, ctypes.sizeof(wc)), flush=True)
             atom = (user32.RegisterClassW(ctypes.byref(wc)) if wide
                     else user32.RegisterClassA(ctypes.byref(wc)))
+            if _os2.environ.get("SL_TRACE"):
+                print("[rc] atom=%#x" % (atom or 0), flush=True)
             if atom:
                 self.classes[atom] = wndproc
             self._note("RegisterClass(%s) atom=%#x wndproc=%#x err=%d"
@@ -314,12 +498,13 @@ class Win32Real:
             title = self._wstr(vm, title_p) if wide else self._astr(vm, title_p)
             if wide:
                 hwnd = user32.CreateWindowExW(ex, cls, title, style, x, y, w, h,
-                                              parent or None, menu or None, inst or None, param)
+                                              parent or None, menu or None,
+                                              self._hinst(), param)
             else:
                 hwnd = user32.CreateWindowExA(ex, (cls or "").encode(),
                                               (title or "").encode(), style, x, y, w, h,
                                               parent or None, menu or None,
-                                              inst or None, param)
+                                              self._hinst(), param)
             if hwnd:
                 guess = None
                 for atom, wndproc in self.classes.items():
@@ -337,6 +522,12 @@ class Win32Real:
         if fn in ("getmessagea", "getmessagew"):
             msg = wintypes.MSG()
             deadline = getattr(self, "deadline", None)
+            ps = getattr(self, "pump_seconds", None)
+            if ps and not getattr(self, "_pump_armed", False):
+                import time as _t2
+                self._pump_armed = True
+                deadline = _t2.time() + float(ps)
+                self.deadline = deadline
             if deadline is None:
                 r = user32.GetMessageW(ctypes.byref(msg), args[1] or None,
                                        args[2], args[3])
@@ -362,21 +553,13 @@ class Win32Real:
                 hi.gwrite(vm, args[0], buf)
             return r
         if fn in ("dispatchmessagea", "dispatchmessagew"):
+            # let USER32 dispatch: the dialog manager, DefDlgProc, painting and
+            # control notifications all live there; our trampolines call back in
             ptr = args[0]
-            raw = hi.gread(vm, ptr, 48)
-            hwnd = int.from_bytes(raw[0:8], "little")
-            msg = int.from_bytes(raw[8:12], "little")
-            wp = int.from_bytes(raw[16:24], "little")
-            lp = int.from_bytes(raw[24:32], "little")
-            guest = self.hwnds.get(hwnd) or next(iter(self.classes.values()), 0)
-            if not guest:
-                return 0
-            name = self._guest_wndproc(vm, guest)
-            if name is None:
-                return 0
-            res = vm.call(name, [hwnd, msg, wp, lp])
-            self._note("Dispatch msg=%#x -> %#x" % (msg, res & 0xFFFFFFFF))
-            return res
+            msg = wintypes.MSG.from_buffer_copy(hi.gread(vm, ptr, 48))
+            r = user32.DispatchMessageW(ctypes.byref(msg))
+            self._note("Dispatch msg=%#x -> %#x" % (msg.message, r & 0xFFFFFFFF))
+            return int(r)
         if fn == "defwindowproca":
             return int(user32.DefWindowProcA(args[0], args[1], args[2], args[3]))
         if fn == "defwindowprocw":
@@ -467,14 +650,20 @@ class Win32Real:
             buf = ctypes.create_string_buffer(blob, len(blob))
             self.keep.append(buf)
             cb = self._dialog_proc(dlgproc)
-            hwnd = user32.CreateDialogIndirectParamW(args[0] or None,
+            hwnd = user32.CreateDialogIndirectParamW(self._hinst(),
                                                      ctypes.cast(buf, ctypes.c_void_p),
                                                      args[2] or None, cb, args[4] if len(args) > 4 else 0)
             self.dlg_windows = getattr(self, "dlg_windows", [])
             if hwnd:
                 self.dlg_windows.append(int(hwnd))
                 self.hwnds[int(hwnd)] = dlgproc
-            self._note("CreateDialogIndirectParamW -> %#x (err=%d)" % (int(hwnd or 0), ctypes.get_last_error()))
+            self.dlg_created = (int(dlgproc or 0), int(hwnd or 0))
+            cr = getattr(self, "creations", None)
+            if cr is None:
+                cr = self.creations = []
+            cr.append((int(res_id or 0), int(dlgproc or 0), int(hwnd or 0)))
+            self._note("CreateDialogIndirectParamW(proc=%#x) -> %#x (err=%d)"
+                       % (dlgproc, int(hwnd or 0), ctypes.get_last_error()))
             return int(hwnd or 0)
         if fn in ("loadstringw", "loadstringa"):
             res_id = int(args[1]) if len(args) > 1 else 0
@@ -500,6 +689,10 @@ class Win32Real:
         if fn in ("setfocus",):
             return int(user32.SetFocus(args[0]) or 0)
         if fn in ("senddlgitemmessagew",):
+            import os as _os3
+            if _os3.environ.get("SL_TRACE"):
+                print("[sdim] hwnd=%#x id=%#x msg=%#x wp=%#x lp=%#x" % tuple(int(a) for a in args[:5]),
+                      flush=True)
             return int(user32.SendDlgItemMessageW(args[0], args[1], args[2], args[3], args[4]) or 0)
         if fn in ("getdlgitemtextw",):
             return int(user32.GetDlgItemTextW(args[0], args[1], None, 0) or 0)
@@ -574,6 +767,259 @@ class Win32Real:
             if args[2]:
                 hi.gwrite(vm, args[2], bytes(buf)[:2 * max(1, len(s2))])
             return int(r)
+        # ---- patch_gdi2_done: extra GDI/USER32/KERNEL32 shims ----------------
+        if fn in ("movetoex",):
+            pt = wintypes.POINT()
+            ok = gdi32.MoveToEx(wintypes.HDC(args[0]), int(args[1]), int(args[2]),
+                                ctypes.byref(pt) if args[3] else None)
+            if args[3]:
+                hi.gwrite(vm, args[3], bytes(ctypes.string_at(ctypes.byref(pt), 8)))
+            return int(ok)
+        if fn in ("lineto",):
+            return int(gdi32.LineTo(wintypes.HDC(args[0]), int(args[1]), int(args[2])))
+        if fn in ("patblt",):
+            return int(gdi32.PatBlt(wintypes.HDC(args[0]), int(args[1]), int(args[2]),
+                                    int(args[3]), int(args[4]), int(args[5])))
+        if fn in ("translatecharsetinfo",):
+            src = ctypes.create_string_buffer(4)
+            if args[0]:
+                src.raw = hi.gread(vm, args[0], 4)
+            cs = ctypes.create_string_buffer(32)
+            ok = gdi32.TranslateCharsetInfo(ctypes.cast(src, ctypes.c_void_p),
+                                            ctypes.cast(cs, ctypes.c_void_p),
+                                            int(args[2]))
+            if args[1]:
+                hi.gwrite(vm, args[1], cs.raw[:24])
+            return int(ok)
+        if fn in ("unrealizeobject",):
+            return 1
+        if fn in ("getobjectw", "getobjecta"):
+            cap = int(args[1]) or 0
+            buf = ctypes.create_string_buffer(max(cap, 1))
+            r = gdi32.GetObjectW(wintypes.HGDIOBJ(args[0]), cap, buf)
+            if args[2] and r:
+                hi.gwrite(vm, args[2], buf.raw[:r])
+            return int(r)
+        if fn in ("getsyscolor",):
+            return int(user32.GetSysColor(int(args[0])))
+        if fn in ("getwindowdc",):
+            return int(user32.GetWindowDC(args[0] or None) or 0)
+        if fn in ("getwindowrect",):
+            rc = wintypes.RECT()
+            ok = user32.GetWindowRect(args[0] or None, ctypes.byref(rc))
+            if args[1]:
+                hi.gwrite(vm, args[1], bytes(ctypes.string_at(ctypes.byref(rc), 16)))
+            return int(ok)
+        if fn in ("getwindowtextlengthw",):
+            return int(user32.GetWindowTextLengthW(args[0] or None))
+        if fn in ("movewindow",):
+            return int(user32.MoveWindow(args[0] or None, int(args[1]), int(args[2]),
+                                         int(args[3]), int(args[4]), int(args[5])))
+        if fn in ("setwindowpos",):
+            return int(user32.SetWindowPos(args[0] or None, args[1] or None, int(args[2]),
+                                           int(args[3]), int(args[4]), int(args[5]),
+                                           int(args[6])))
+        if fn in ("enablewindow",):
+            if args[0] and not user32.IsWindow(args[0]):
+                return 0
+            try:
+                return int(user32.EnableWindow(args[0] or None, int(args[1])))
+            except Exception:
+                return 0
+        if fn in ("iswindowenabled",):
+            return int(user32.IsWindowEnabled(args[0] or None))
+        if fn in ("clienttoscreen", "screentoclient"):
+            pt = wintypes.POINT()
+            if args[1]:
+                raw = hi.gread(vm, args[1], 8)
+                pt.x = int.from_bytes(raw[:4], "little", signed=True)
+                pt.y = int.from_bytes(raw[4:], "little", signed=True)
+            f = user32.ClientToScreen if fn == "clienttoscreen" else user32.ScreenToClient
+            ok = f(args[0] or None, ctypes.byref(pt))
+            if args[1]:
+                hi.gwrite(vm, args[1], bytes(ctypes.string_at(ctypes.byref(pt), 8)))
+            return int(ok)
+        if fn in ("loadiconw", "loadicona"):
+            hi_h = args[0] if args[0] and args[0] < 0x100000000 else self._hinst()
+            r = user32.LoadIconW(hi_h or None, args[1] if args[1] > 0xFFFF else
+                                 ctypes.c_wchar_p(self._wstr(vm, args[1]) or ""))
+            return int(r or 0)
+        if fn in ("mapdialogrect",):
+            rc = wintypes.RECT()
+            if args[1]:
+                rc = wintypes.RECT.from_buffer_copy(hi.gread(vm, args[1], 16))
+            ok = user32.MapDialogRect(args[0] or None, ctypes.byref(rc))
+            if args[1]:
+                hi.gwrite(vm, args[1], bytes(ctypes.string_at(ctypes.byref(rc), 16)))
+            return int(ok)
+        if fn in ("getancestor",):
+            return int(user32.GetAncestor(args[0] or None, int(args[1])) or 0)
+        if fn in ("getdpiforwindow",):
+            try:
+                return int(user32.GetDpiForWindow(args[0] or None) or 96)
+            except Exception:
+                return 96
+        if fn in ("getwindowinfo",):
+            raw = hi.gread(vm, args[1], 60) if args[1] else bytes(60)
+            buf = ctypes.create_string_buffer(raw, 60)
+            ok = user32.GetWindowInfo(args[0] or None, buf)
+            if args[1] and ok:
+                hi.gwrite(vm, args[1], buf.raw[:60])
+            return int(ok)
+        if fn in ("setdialogcontroldpichangebehavior",):
+            return 1
+        if fn in ("enumchildwindows",):
+            return self._enum_child(hi, vm, args)
+        if fn in ("muldiv",):
+            return int(kernel32.MulDiv(int(args[0]), int(args[1]), int(args[2])))
+        if fn in ("getacp",):
+            return int(kernel32.GetACP())
+        if fn in ("expandenvironmentstringsw",):
+            s2 = self._wstr(vm, args[0]) or ""
+            buf = ctypes.create_unicode_buffer(1024)
+            r = kernel32.ExpandEnvironmentStringsW(ctypes.c_wchar_p(s2), buf, 1024)
+            if args[1]:
+                hi.gwrite(vm, args[1], (buf.value + "\0").encode("utf-16-le"))
+            return int(r or 0)
+        if fn in ("getsystemdirectoryw",):
+            buf = ctypes.create_unicode_buffer(512)
+            r = kernel32.GetSystemDirectoryW(buf, 512)
+            if args[0]:
+                hi.gwrite(vm, args[0], (buf.value + "\0").encode("utf-16-le"))
+            return int(r or 0)
+        if fn in ("getwindowdirectoryw", "getwindowsdirectoryw"):
+            buf = ctypes.create_unicode_buffer(512)
+            r = kernel32.GetWindowsDirectoryW(buf, 512)
+            if args[0]:
+                hi.gwrite(vm, args[0], (buf.value + "\0").encode("utf-16-le"))
+            return int(r or 0)
+        if fn in ("encodepointer", "decodepointer"):
+            return int(args[0])
+        if fn in ("getlasterror",):
+            return int(kernel32.GetLastError() or 0)
+        if fn in ("setlasterror",):
+            kernel32.SetLastError(int(args[0]))
+            return 0
+        if fn in ("comparatstringw", "comparestringw", "comparestringex"):
+            if fn == "comparestringex":
+                s1 = self._wstr(vm, args[2]) or ""
+                s2 = self._wstr(vm, args[4]) or ""
+            else:
+                s1 = self._wstr(vm, args[2]) or ""
+                s2 = self._wstr(vm, args[4]) or ""
+            c1 = int(args[3]) if len(args) > 3 else -1
+            c2 = int(args[5]) if len(args) > 5 else -1
+            a1 = s1[:c1] if 0 <= c1 < len(s1) else s1
+            a2 = s2[:c2] if 0 <= c2 < len(s2) else s2
+            if a1 < a2:
+                return 1
+            if a1 > a2:
+                return 3
+            return 2
+        if fn in ("acquiresrwlockexclusive", "acquiresrwlockshared",
+                  "releasesrwlockexclusive", "releasesrwlockshared",
+                  "initializesrwlock", "initializeconditionvariable",
+                  "wakeconditionvariable", "sleepconditionvariablecs",
+                  "acquirecriticalsection", "releasecriticalsection"):
+            return 0
+        if fn in ("interlockedpushentryslist",):
+            return 0
+        if fn in ("initializeslisthead",):
+            if args[0]:
+                hi.gwrite(vm, args[0], bytes(16))
+            return 0
+        if fn in ("createthreadpooltimer",):
+            return 0x52000000 + (abs(hash(str(args[:2]))) % 0x1000)
+        if fn in ("closethreadpooltimer", "setthreadpooltimer",
+                  "waitforthreadpooltimer", "registerapplicationrestart",
+                  "heapsetinformation"):
+            return 0 if fn != "heapsetinformation" else 1
+        if fn in ("eventregister", "eventwrite", "eventunregister", "eventsetinformation"):
+            if fn == "eventregister" and len(args) > 1 and args[1]:
+                hi.gwrite(vm, args[1], (0x53000001).to_bytes(8, "little"))
+            return 0
+        if fn in ("enumsystemcodepagesw",):
+            return self._enum_codepages(hi, vm, args)
+        if fn in ("regqueryvalueexw", "regopenkeyexw", "regcreatekeyexw"):
+            pass
+        # ---- patch_gdi3_done: files, font data, class names -----------------
+        if fn in ("createfilew", "createfilea"):
+            wide = fn.endswith("w")
+            path = self._wstr(vm, args[0]) if wide else self._astr(vm, args[0])
+            if not hasattr(self, "_files"):
+                self._files = {}
+                self._file_ids = {}
+            data = None
+            if path:
+                try:
+                    with open(path, "rb") as fh:
+                        data = fh.read()
+                except Exception:
+                    data = None
+            if data is None:
+                return 0xFFFFFFFFFFFFFFFF        # INVALID_HANDLE_VALUE
+            key = path.lower()
+            if key in self._file_ids:
+                h = self._file_ids[key]
+            else:
+                h = 0x54000000 + len(self._files) + 1
+                self._file_ids[key] = h
+                self._files[h] = data
+            self._note("CreateFileW(%r) -> %d bytes" % (path, len(data)))
+            return h
+        if fn in ("getfilesize",):
+            h = args[0]
+            data = getattr(self, "_files", {}).get(h)
+            if data is None:
+                return 0xFFFFFFFF
+            if len(args) > 1 and args[1]:
+                hi.gwrite(vm, args[1], (0).to_bytes(4, "little"))
+            return len(data)
+        if fn in ("createfilemappingw", "createfilemappinga"):
+            h = args[0]
+            data = getattr(self, "_files", {}).get(h)
+            if data is None:
+                return 0
+            m = 0x55000000 + len(data) % 0x10000
+            self._maps = getattr(self, "_maps", {})
+            self._maps[m] = data
+            return m
+        if fn in ("mapviewoffile",):
+            m = args[0]
+            data = getattr(self, "_maps", {}).get(m)
+            if data is None:
+                return 0
+            off = int(args[2]) if len(args) > 2 else 0
+            nb = int(args[3]) if len(args) > 3 else 0
+            chunk = data[off:off + nb] if nb else data[off:]
+            mem = hi.g_alloc(len(chunk) or 1)
+            hi.gwrite(vm, mem, chunk)
+            return mem
+        if fn in ("unmapviewoffile", "closehandle"):
+            return 1
+        if fn in ("getsystemwindowsdirectoryw",):
+            buf = ctypes.create_unicode_buffer(512)
+            r = kernel32.GetWindowsDirectoryW(buf, 512)
+            if args[0]:
+                hi.gwrite(vm, args[0], (buf.value + "\0").encode("utf-16-le"))
+            return int(r or 0)
+        if fn in ("getclassnamew", "getclassnamea"):
+            cap = int(args[2]) if len(args) > 2 else 0
+            buf = ctypes.create_unicode_buffer(max(cap, 256))
+            r = user32.GetClassNameW(args[0] or None, buf, max(cap, 256))
+            if args[1] and r:
+                hi.gwrite(vm, args[1], (buf.value + "\0").encode("utf-16-le"))
+            return int(r or 0)
+        if fn in ("getfontdata",):
+            cap = int(args[4]) if len(args) > 4 else 0
+            buf = ctypes.create_string_buffer(max(cap, 1))
+            r = gdi32.GetFontData(wintypes.HDC(args[0]), int(args[1]), int(args[2]),
+                                  buf if args[3] else None, cap)
+            if args[3] and r and r != 0xFFFFFFFF:
+                hi.gwrite(vm, args[3], buf.raw[:r])
+            return int(r)
+        if fn in ("regenumvaluew",):
+            return 259                          # ERROR_NO_MORE_ITEMS
         if fn in ("sendmessagew",):
             hwnd, msg, wp, lp = args[0], args[1], args[2], args[3]
             if msg == 0x000C:                       # WM_SETTEXT
@@ -599,6 +1045,16 @@ class Win32Real:
                 return int(r or 0)
             if msg in (0x0149, 0x018A):             # CB_GETLBTEXTLEN / LB_GETTEXTLEN
                 return int(user32.SendMessageW(hwnd, msg, wp, 0) or 0)
+            # a pointer-shaped lParam is a guest VA: never let USER32 dereference it
+            if 0x10000 < int(lp or 0) < 0x400000000:
+                if hwnd in getattr(self, "hwnds", {}):
+                    name = self._guest_wndproc(vm, self.hwnds[hwnd])
+                    if name:
+                        try:
+                            return int(vm.call(name, [hwnd, msg, wp, lp]) & 0xFFFFFFFF)
+                        except Exception:
+                            return 0
+                return 0
             return int(user32.SendMessageW(hwnd, msg, wp, lp) or 0)
         if fn in ("showwindow",):
             user32.ShowWindow(args[0], args[1])
@@ -700,3 +1156,61 @@ class Win32Real:
         if fn in ("regsetvalueexw", "regsetvalueexa", "regclosekey"):
             return 0
         return None
+
+
+# ---- explicit signatures: 64-bit handles must never pass through default c_int ----
+def _decl(dll, name, args, res):
+    try:
+        f = getattr(dll, name)
+        f.argtypes = args
+        f.restype = res
+    except Exception:
+        pass
+
+
+_H = ctypes.c_void_p
+_B = wintypes.BOOL
+for _n in ("ShowWindow", "UpdateWindow", "DestroyWindow", "IsWindow", "SetFocus"):
+    _a = [wintypes.HWND, ctypes.c_int] if _n == "ShowWindow" else [wintypes.HWND]
+    _decl(user32, _n, _a, wintypes.HWND if _n == "SetFocus" else _B)
+_decl(user32, "PostMessageW", [wintypes.HWND, ctypes.c_uint, wintypes.WPARAM, wintypes.LPARAM], _B)
+_decl(user32, "PostMessageA", [wintypes.HWND, ctypes.c_uint, wintypes.WPARAM, wintypes.LPARAM], _B)
+_decl(user32, "GetDC", [wintypes.HWND], _H)
+_decl(user32, "ReleaseDC", [wintypes.HWND, _H], ctypes.c_int)
+_decl(user32, "GetClientRect", [wintypes.HWND, ctypes.c_void_p], _B)
+_decl(user32, "SetWindowTextW", [wintypes.HWND, wintypes.LPCWSTR], _B)
+_decl(user32, "LoadCursorW", [wintypes.HINSTANCE, ctypes.c_void_p], _H)
+_decl(user32, "InvalidateRect", [wintypes.HWND, ctypes.c_void_p, _B], _B)
+_decl(user32, "SetWindowLongPtrW", [wintypes.HWND, ctypes.c_int, ctypes.c_longlong], ctypes.c_longlong)
+_decl(user32, "GetWindowLongPtrW", [wintypes.HWND, ctypes.c_int], ctypes.c_longlong)
+_decl(user32, "SendDlgItemMessageW", [wintypes.HWND, ctypes.c_int, ctypes.c_uint,
+                                      wintypes.WPARAM, wintypes.LPARAM], ctypes.c_longlong)
+_decl(user32, "DefWindowProcA", [wintypes.HWND, ctypes.c_uint, wintypes.WPARAM, wintypes.LPARAM], ctypes.c_longlong)
+_decl(user32, "DefWindowProcW", [wintypes.HWND, ctypes.c_uint, wintypes.WPARAM, wintypes.LPARAM], ctypes.c_longlong)
+_decl(user32, "PeekMessageW", [ctypes.c_void_p, wintypes.HWND, ctypes.c_uint, ctypes.c_uint, ctypes.c_uint], _B)
+_decl(user32, "GetMessageW", [ctypes.c_void_p, wintypes.HWND, ctypes.c_uint, ctypes.c_uint], ctypes.c_int)
+_decl(user32, "TranslateMessage", [ctypes.c_void_p], _B)
+_decl(user32, "DispatchMessageW", [ctypes.c_void_p], ctypes.c_longlong)
+_decl(user32, "DispatchMessageA", [ctypes.c_void_p], ctypes.c_longlong)
+_decl(user32, "GetDlgItem", [wintypes.HWND, ctypes.c_int], wintypes.HWND)
+_decl(user32, "SetDlgItemTextW", [wintypes.HWND, ctypes.c_int, wintypes.LPCWSTR], _B)
+_decl(user32, "GetDlgItemTextW", [wintypes.HWND, ctypes.c_int, wintypes.LPWSTR, ctypes.c_int], ctypes.c_uint)
+_decl(user32, "GetWindowTextW", [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int)
+_decl(user32, "GetWindowTextA", [wintypes.HWND, ctypes.c_char_p, ctypes.c_int], ctypes.c_int)
+_decl(user32, "GetWindowThreadProcessId", [wintypes.HWND, ctypes.c_void_p], wintypes.DWORD)
+_decl(user32, "PostQuitMessage", [ctypes.c_int], None)
+_decl(user32, "CreateDialogIndirectParamW", [wintypes.HINSTANCE, ctypes.c_void_p, wintypes.HWND,
+                                             ctypes.c_void_p, wintypes.LPARAM], wintypes.HWND)
+_decl(user32, "RegisterClassW", [ctypes.c_void_p], wintypes.ATOM)
+_decl(user32, "RegisterClassA", [ctypes.c_void_p], wintypes.ATOM)
+_decl(user32, "CreateWindowExW", [ctypes.c_uint, wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_uint,
+                                  ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                  wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, ctypes.c_void_p],
+      wintypes.HWND)
+_decl(user32, "CreateWindowExA", [ctypes.c_uint, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint,
+                                  ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                  wintypes.HWND, wintypes.HMENU, wintypes.HINSTANCE, ctypes.c_void_p],
+      wintypes.HWND)
+_decl(gdi32, "GetStockObject", [ctypes.c_int], _H)
+_decl(gdi32, "TextOutW", [_H, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_int], _B)
+_decl(gdi32, "TextOutA", [_H, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_int], _B)

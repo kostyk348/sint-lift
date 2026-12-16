@@ -214,7 +214,11 @@ class Pipeline:
 
         win32r = getattr(host, "win32", None)
         if pump and win32r is not None:
-            win32r.deadline = time.time() + pump
+            # the message pump clock starts on the first GetMessage, not now:
+            # lifting/init can take seconds before the window even exists
+            win32r.pump_seconds = pump
+            win32r.deadline = None
+            win32r._pump_armed = False
             try:
                 win32r.dialog_seconds = pump
             except Exception:
@@ -233,7 +237,7 @@ class Pipeline:
             scene_path = win32.dump(scene)
 
         if pump and win32 is not None:
-            win32.deadline = time.time() + pump
+            win32.pump_seconds = pump
 
         return {
             "function": target,

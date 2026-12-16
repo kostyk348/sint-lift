@@ -12,6 +12,7 @@ run `sum_array(ptr, n)` without any host trickery.
 """
 
 import struct as _st
+import struct
 from . import x86
 
 M64 = (1 << 64) - 1

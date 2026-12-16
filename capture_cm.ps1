@@ -16,7 +16,7 @@ public class W2 {
       var c = new StringBuilder(128); GetClassNameW(h, c, 128);
       var t = new StringBuilder(256); GetWindowTextW(h, t, 256);
       string cs = c.ToString(), ts = t.ToString();
-      if ((cs == "#32770" || cs.StartsWith("CharGrid")) && IsWindowVisible(h)) {
+      if (cs == "#32770" && ts == "Character Map" && IsWindowVisible(h)) {
         res.Add(h);
         Console.WriteLine("WIN " + h + " | " + cs + " | " + ts);
       }
