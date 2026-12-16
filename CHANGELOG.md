@@ -62,3 +62,19 @@
 - `docs/charmap.png` — снимок.
 - Осталось: наполнить combo списком шрифтов и сетку глифами
   (`FindFirstFileW/FindNextFileW`, `GetLocaleInfoW`, `IsValidCodePage`, `lstrlenW`, `lstrcmpW`).
+
+## v2.7.0 — клики работают: message pump и диспетчеризация
+- Лифтер: `_slice_function` учитывает общие хвосты после `ret` (jcc за `ret`) —
+  до-лифчены `sub_14000A87C` и `sub_140010E9C` (charmap: 691 функция, missing API = 0).
+- `wintypes.MSG` поле `hWnd` (а не `hwnd`): раньше в гостевой `MSG` писался hwnd=0 —
+  `DispatchMessageW` не доставлял сообщения в окна. Исправлено в GetMessage/Dispatch.
+- Pump: настоящее блокирующее `GetMessageW` (сообщения ввода/других потоков приходят по
+  очереди) + сторожевой поток, который по абсолютному дедлайну `pump` секунд шлёт
+  `WM_QUIT` через `PostThreadMessageW` (приложение с таймерами больше не висит).
+- `EnableWindow` (ре-энтрантный вызов внутри `WM_INITDIALOG`) обходится.
+- Новые шимы: FindFirstFileW/FindNextFileW/FindClose, GetLocaleInfoW, GetThreadLocale,
+  IsValidCodePage, lstrlenW/lstrcmpW, FindResourceW/LoadResource/SizeofResource/LockResource,
+  DrawFocusRect, GetDpiForSystem, GetKeyboardLayout, GetParent, IsDialogMessageW,
+  MapWindowPoints, ReleaseCapture, SystemParametersInfoW, `_o__wtol`.
+- Проверено: `BM_CLICK` по кнопке Select → WM_COMMAND 0x67 в гостевой диалоговой процедуре,
+  рост шагов 433k→472k, комбо заполняется, контролы перерисовываются (WM_PAINT→1).

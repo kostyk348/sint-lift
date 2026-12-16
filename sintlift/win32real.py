@@ -363,9 +363,17 @@ class Win32Real:
                 except Exception:
                     pass
                 name = vm.func_at(cb)
+                st = getattr(self, "enum_info", None)
+                if st is None:
+                    st = self.enum_info = {"total": 0, "resolved": 0, "true": 0, "none": 0}
+                st["total"] += 1
                 if name is None:
+                    st["none"] += 1
                     return 0
+                st["resolved"] += 1
                 res = self.vm.call(name, [gfe, gtm, int(ftype), int(lparam)])
+                if res:
+                    st["true"] += 1
                 return 1 if res else 0
             except Exception:
                 return 0
@@ -437,6 +445,10 @@ class Win32Real:
     def handle(self, fn, hi, vm, args):
         if self.vm is None:
             self.vm = vm
+        cnt = getattr(self, "api_counts", None)
+        if cnt is None:
+            cnt = self.api_counts = {}
+        cnt[fn] = cnt.get(fn, 0) + 1
         try:
             import os as _os
             if _os.environ.get("SL_TRACE"):
@@ -445,6 +457,41 @@ class Win32Real:
         except Exception as exc:
             self._note("error in %s: %s" % (fn, str(exc)[:120]))
             return 0
+
+    def _res_id(self, vm, val, wide):
+        """Resource name: integer id or a guest string pointer."""
+        if not val:
+            return None
+        if val < 0x10000:
+            return val
+        return self._wstr(vm, val) if wide else self._astr(vm, val)
+
+    def _guest_resource(self, vm, rtype, rname):
+        """Resource bytes from the app's image or its MUI satellite."""
+        import os as _os
+        from . import pe as _pemod
+        types = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 10: 10, 12: 12, 14: 14, 16: 16, 24: 24}
+        rt = types.get(rtype, rtype)
+        path = getattr(vm, "exe_path", None)
+        if not path:
+            return None
+        try:
+            ex = _pemod.PE(path)
+            data = ex.resource(rt, rname) if rname is not None else None
+            if data:
+                return data
+        except Exception:
+            pass
+        try:
+            ex = _pemod.PE(path)
+            for c in ex.mui_paths():
+                sat = _pemod.PE(c)
+                data = sat.resource(rt, rname) if rname is not None else None
+                if data:
+                    return data
+        except Exception:
+            pass
+        return None
 
     def _hinst(self):
         """Real host module handle: USER32 probes HINSTANCE and a guest VA faults."""
@@ -521,29 +568,45 @@ class Win32Real:
             return user32.UpdateWindow(args[0])
         if fn in ("getmessagea", "getmessagew"):
             msg = wintypes.MSG()
-            deadline = getattr(self, "deadline", None)
             ps = getattr(self, "pump_seconds", None)
-            if ps and not getattr(self, "_pump_armed", False):
-                import time as _t2
-                self._pump_armed = True
-                deadline = _t2.time() + float(ps)
-                self.deadline = deadline
-            if deadline is None:
+            if not ps:
                 r = user32.GetMessageW(ctypes.byref(msg), args[1] or None,
                                        args[2], args[3])
             else:
-                import time as _time
-                r = 0
-                while _time.time() < deadline:
-                    if user32.PeekMessageW(ctypes.byref(msg), args[1] or None,
-                                           args[2], args[3], 1):
-                        r = 1
-                        break
-                    _time.sleep(0.01)
+                # real blocking GetMessageW (messages from input/other threads
+                # arrive in order); one watchdog posts WM_QUIT to this thread at
+                # the deadline so a headless run ends even with app timers
+                import threading as _th, time as _time
+                if getattr(self, "_pump_deadline", None) is None:
+                    self._pump_deadline = _time.time() + float(ps)
+                    try:
+                        kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+                        tid = int(kernel32.GetCurrentThreadId())
+                    except Exception:
+                        tid = 0
+                    if tid:
+                        dl = self._pump_deadline
+
+                        def _watch(tid=tid, dl=dl):
+                            import time as __t
+                            while True:
+                                left = dl - __t.time()
+                                if left <= 0:
+                                    break
+                                __t.sleep(min(left, 0.2))
+                            try:
+                                user32.PostThreadMessageW(ctypes.c_uint(tid),
+                                                          0x0012, 0, 0)
+                            except Exception:
+                                pass
+
+                        _th.Thread(target=_watch, daemon=True).start()
+                r = user32.GetMessageW(ctypes.byref(msg), args[1] or None,
+                                       args[2], args[3])
                 if r == 0:
-                    self._note("pump deadline reached -> WM_QUIT")
+                    self._note("pump %.1fs elapsed -> WM_QUIT" % float(ps))
             if r > 0 and args[0]:
-                buf = (int(getattr(msg, 'hwnd', 0) or 0) & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little")
+                buf = (int(getattr(msg, 'hWnd', 0) or 0) & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little")
                 buf += int(getattr(msg, 'message', 0) or 0).to_bytes(4, "little") + b"\x00" * 4
                 buf += (int(getattr(msg, 'wParam', 0) or 0) & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little")
                 buf += (int(getattr(msg, 'lParam', 0) or 0) & 0xFFFFFFFFFFFFFFFF).to_bytes(8, "little")
@@ -558,6 +621,11 @@ class Win32Real:
             ptr = args[0]
             msg = wintypes.MSG.from_buffer_copy(hi.gread(vm, ptr, 48))
             r = user32.DispatchMessageW(ctypes.byref(msg))
+            dh = getattr(self, "disp_hist", None)
+            if dh is None:
+                dh = self.disp_hist = {}
+            k = (int(msg.hWnd or 0), int(msg.message))
+            dh[k] = dh.get(k, 0) + 1
             self._note("Dispatch msg=%#x -> %#x" % (msg.message, r & 0xFFFFFFFF))
             return int(r)
         if fn == "defwindowproca":
@@ -1022,8 +1090,124 @@ class Win32Real:
             return int(r)
         if fn in ("regenumvaluew",):
             return 259                          # ERROR_NO_MORE_ITEMS
+        # ---- patch_win4_done: file find, locale, resources, user32 bits ------
+        if fn in ("findfirstfilew", "findfirstfilea"):
+            wide = fn.endswith("w")
+            path = self._wstr(vm, args[0]) if wide else self._astr(vm, args[0])
+            buf = ctypes.create_string_buffer(1024)
+            if wide:
+                h = kernel32.FindFirstFileW(ctypes.c_wchar_p(path or ""), buf)
+            else:
+                h = kernel32.FindFirstFileA(ctypes.c_char_p((path or "").encode()), buf)
+            hv = ctypes.cast(h, ctypes.c_void_p).value if not isinstance(h, int) else h
+            if hv in (None, 0xFFFFFFFFFFFFFFFF, -1):
+                return 0xFFFFFFFFFFFFFFFF
+            if args[1]:
+                hi.gwrite(vm, args[1], buf.raw[:592])
+            return int(hv) & 0xFFFFFFFFFFFFFFFF
+        if fn in ("findnextfilew", "findnextfilea"):
+            buf = ctypes.create_string_buffer(1024)
+            ok = (kernel32.FindNextFileW(ctypes.c_void_p(args[0]), buf) if fn.endswith("w")
+                  else kernel32.FindNextFileA(ctypes.c_void_p(args[0]), buf))
+            if ok and args[1]:
+                hi.gwrite(vm, args[1], buf.raw[:592])
+            return int(bool(ok))
+        if fn in ("findclose",):
+            return int(bool(kernel32.FindClose(ctypes.c_void_p(args[0]))))
+        if fn in ("getlocaleinfow", "getlocaleinfoa"):
+            wide = fn.endswith("w")
+            cap = int(args[3]) if len(args) > 3 else 0
+            buf = ctypes.create_unicode_buffer(max(cap, 256))
+            r = kernel32.GetLocaleInfoW(int(args[0]), int(args[1]), buf, max(cap, 256))
+            if args[2] and r:
+                hi.gwrite(vm, args[2], (buf.value + "\0").encode("utf-16-le"))
+            return int(r or 0)
+        if fn in ("getthreadlocale",):
+            return int(kernel32.GetThreadLocale() or 0)
+        if fn in ("isvalidcodepage",):
+            return int(kernel32.IsValidCodePage(int(args[0])) or 0)
+        if fn in ("lstrlenw", "lstrlena"):
+            if fn.endswith("w"):
+                s2 = self._wstr(vm, args[0])
+                return len(s2) if s2 is not None else 0
+            return len(self._astr(vm, args[0]) or "")
+        if fn in ("lstrcmpw", "lstrcmplexw"):
+            a = self._wstr(vm, args[0]) or ""
+            b = self._wstr(vm, args[1]) or ""
+            return 0 if a == b else (-1 if a < b else 1)
+        if fn in ("lstrcmpw2",):
+            pass
+        if fn in ("findresourcew", "findresourceexw", "findresourcea"):
+            wide = fn.endswith("w")
+            rname = args[1] if fn != "findresourceexw" else args[2]
+            rtype = args[2] if fn != "findresourceexw" else args[3]
+            name = self._res_id(vm, rname, wide)
+            typ = self._res_id(vm, rtype, wide)
+            data = self._guest_resource(vm, typ, name)
+            if data is None:
+                return 0
+            h = 0x56000000 + len(getattr(self, "_res", {})) + 1
+            self._res = getattr(self, "_res", {})
+            self._res[h] = data
+            return h
+        if fn in ("loadresource",):
+            return int(args[1])
+        if fn in ("sizeofresource",):
+            data = getattr(self, "_res", {}).get(args[1])
+            return len(data) if data is not None else 0
+        if fn in ("lockresource",):
+            data = getattr(self, "_res", {}).get(args[0])
+            if data is None:
+                return 0
+            addr = getattr(self, "_res_addr", {}).get(args[0])
+            if addr is None:
+                addr = hi.g_alloc(len(data) or 1)
+                hi.gwrite(vm, addr, data)
+                if not hasattr(self, "_res_addr"):
+                    self._res_addr = {}
+                self._res_addr[args[0]] = addr
+            return addr
+        if fn in ("drawfocusrect",):
+            rc = wintypes.RECT.from_buffer_copy(hi.gread(vm, args[1], 16))
+            return int(user32.DrawFocusRect(wintypes.HDC(args[0]), ctypes.byref(rc)))
+        if fn in ("getdpiforsystem",):
+            try:
+                return int(user32.GetDpiForSystem() or 96)
+            except Exception:
+                return 96
+        if fn in ("getkeyboardlayout",):
+            return 0x04090409
+        if fn in ("getparent",):
+            return int(user32.GetParent(args[0] or None) or 0)
+        if fn in ("isdialogmessagew",):
+            msg = wintypes.MSG.from_buffer_copy(hi.gread(vm, args[1], 48))
+            r = user32.IsDialogMessageW(args[0] or None, ctypes.byref(msg))
+            return int(r or 0)
+        if fn in ("mapwindowpoints",):
+            n = int(args[3]) if len(args) > 3 else 1
+            raw = hi.gread(vm, args[2], 8 * n)
+            pts = (wintypes.POINT * n).from_buffer_copy(raw)
+            r = user32.MapWindowPoints(args[0] or None, args[1] or None, pts, n)
+            hi.gwrite(vm, args[2], bytes(pts)[:8 * n])
+            return int(r or 0)
+        if fn in ("releasecapture",):
+            return int(user32.ReleaseCapture() or 0)
+        if fn in ("systemparametersinfow",):
+            return 0
+        if fn in ("_o__wtol", "_wtol"):
+            s2 = self._wstr(vm, args[0]) or "0"
+            try:
+                return int(s2.strip().split("\0")[0] or 0) & 0xFFFFFFFF
+            except Exception:
+                return 0
+        if fn in ("getthreadlocale",):
+            return int(kernel32.GetThreadLocale() or 0)
         if fn in ("sendmessagew",):
             hwnd, msg, wp, lp = args[0], args[1], args[2], args[3]
+            sh = getattr(self, "sm_hist", None)
+            if sh is None:
+                sh = self.sm_hist = {}
+            sh[int(msg)] = sh.get(int(msg), 0) + 1
             if msg == 0x000C:                       # WM_SETTEXT
                 return int(user32.SendMessageW(hwnd, msg, wp,
                                                ctypes.c_wchar_p(self._wstr(vm, lp) or "")) or 0)
@@ -1216,3 +1400,39 @@ _decl(user32, "CreateWindowExA", [ctypes.c_uint, ctypes.c_char_p, ctypes.c_char_
 _decl(gdi32, "GetStockObject", [ctypes.c_int], _H)
 _decl(gdi32, "TextOutW", [_H, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_int], _B)
 _decl(gdi32, "TextOutA", [_H, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_int], _B)
+
+# ---- signatures for the patch_win4 group ----
+for _fn, _args, _rt in [
+    ("FindFirstFileW", [wintypes.LPCWSTR, ctypes.c_void_p], ctypes.c_void_p),
+    ("FindFirstFileA", [ctypes.c_char_p, ctypes.c_void_p], ctypes.c_void_p),
+    ("FindNextFileW", [ctypes.c_void_p, ctypes.c_void_p], wintypes.BOOL),
+    ("FindNextFileA", [ctypes.c_void_p, ctypes.c_void_p], wintypes.BOOL),
+    ("FindClose", [ctypes.c_void_p], wintypes.BOOL),
+    ("GetLocaleInfoW", [wintypes.DWORD, wintypes.DWORD, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
+    ("GetThreadLocale", [], wintypes.LCID),
+    ("IsValidCodePage", [wintypes.UINT], wintypes.BOOL),
+]:
+    try:
+        _f = getattr(kernel32, _fn)
+        _f.argtypes = _args
+        _f.restype = _rt
+    except Exception:
+        pass
+for _fn, _args, _rt in [
+    ("DrawFocusRect", [ctypes.c_void_p, ctypes.c_void_p], wintypes.BOOL),
+    ("GetDpiForSystem", [], ctypes.c_uint),
+    ("GetParent", [wintypes.HWND], wintypes.HWND),
+    ("IsDialogMessageW", [wintypes.HWND, ctypes.c_void_p], wintypes.BOOL),
+    ("MapWindowPoints", [wintypes.HWND, wintypes.HWND, ctypes.c_void_p, wintypes.UINT], ctypes.c_int),
+    ("ReleaseCapture", [], wintypes.BOOL),
+    ("SystemParametersInfoW", [wintypes.UINT, wintypes.UINT, ctypes.c_void_p, wintypes.UINT], wintypes.BOOL),
+]:
+    try:
+        _f = getattr(user32, _fn)
+        _f.argtypes = _args
+        _f.restype = _rt
+    except Exception:
+        pass
+
+_decl(user32, "PostThreadMessageW", [wintypes.DWORD, ctypes.c_uint, wintypes.WPARAM, wintypes.LPARAM], wintypes.BOOL)
+_decl(kernel32, "GetCurrentThreadId", [], wintypes.DWORD)

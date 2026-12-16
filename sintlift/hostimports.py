@@ -394,7 +394,23 @@ def _crt_vswprintf(hi, vm, args):
     return 0xFFFFFFFF
 
 
+def _crt_wtol(hi, vm, args):
+    raw = hi.gread(vm, args[0], 64) if args and args[0] else b""
+    txt = raw.decode("utf-16-le", "ignore").split("\x00")[0].strip()
+    try:
+        out = 0
+        for ch in txt:
+            if ch.isdigit():
+                out = out * 10 + int(ch)
+            else:
+                break
+        return out & 0xFFFFFFFF
+    except Exception:
+        return 0
+
+
 HOST = {
+    "_o__wtol": _crt_wtol,
     "_o_malloc": _crt_malloc,
     "_o_calloc": _crt_malloc,
     "_o_realloc": _crt_malloc,

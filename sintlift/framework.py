@@ -217,8 +217,6 @@ class Pipeline:
             # the message pump clock starts on the first GetMessage, not now:
             # lifting/init can take seconds before the window even exists
             win32r.pump_seconds = pump
-            win32r.deadline = None
-            win32r._pump_armed = False
             try:
                 win32r.dialog_seconds = pump
             except Exception:

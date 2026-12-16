@@ -1,0 +1,9 @@
+lint  : 691 functions (None failed, None gaps) -> ir\charmap.sx
+run   : sub_14001EC70  steps=470154 calls=22731 -> 0x4af0  (27441.5 ms)
+window: 7 created, 3 paints
+   wndproc msg=0xf -> 0x1
+   Dispatch msg=0x113 -> 0x0
+   Dispatch msg=0x113 -> 0x4af0
+   Dispatch msg=0x113 -> 0x1
+   pump 3.0s elapsed -> WM_QUIT
+   InitOnce begin 0x14004c540 -> pending=0

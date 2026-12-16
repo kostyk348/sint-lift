@@ -1,0 +1,6 @@
+[click] dialog=0x2a90792 kids=22 posting BM_CLICK to 6946926
+steps=433366 calls=20815 res=1
+dialog WM_COMMAND total: 3
+   wp=0x10069 -> 0x1
+   wp=0x4000068 -> 0x0
+   wp=0x30069 -> 0x1

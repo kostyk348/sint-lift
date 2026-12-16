@@ -1,0 +1,9 @@
+[click] dialog=0x6808dc kids=22 posting BM_CLICK to 7405592
+steps=433450 calls=20839 res=1
+dialog WM_COMMAND total: 3
+pump_seconds: 8 getmessagew: 41
+gm_hist: []
+disp_hist: []
+   wp=0x10069 -> 0x1
+   wp=0x4000068 -> 0x0
+   wp=0x30069 -> 0x1

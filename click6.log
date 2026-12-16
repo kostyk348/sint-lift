@@ -1,0 +1,100 @@
+[click] dialog=0x620790 kids=22 posting BM_CLICK to 2949430
+Windows fatal exception: access violation
+
+Current thread 0x000015f0 (most recent call first):
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 745 in _handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 456 in handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\hostimports.py", line 92 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 446 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 290 in proc
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 702 in _handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 456 in handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\hostimports.py", line 92 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 446 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\framework.py", line 226 in run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\probe_click.py", line 48 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>
+Windows fatal exception: access violation
+
+Current thread 0x000015f0 (most recent call first):
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 745 in _handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 456 in handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\hostimports.py", line 92 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 446 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 290 in proc
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 702 in _handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 456 in handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\hostimports.py", line 92 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 446 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\framework.py", line 226 in run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\probe_click.py", line 48 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>
+Windows fatal exception: access violation
+
+Current thread 0x000015f0 (most recent call first):
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 1225 in _handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 456 in handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\hostimports.py", line 92 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 446 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 290 in proc
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 702 in _handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 456 in handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\hostimports.py", line 92 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 446 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\framework.py", line 226 in run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\probe_click.py", line 48 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>
+Windows fatal exception: access violation
+
+Current thread 0x000015f0 (most recent call first):
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 582 in _handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 456 in handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\hostimports.py", line 92 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 446 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\framework.py", line 226 in run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\probe_click.py", line 48 in <module>
+
+Current thread's C stack trace (most recent call first):
+  <cannot get C stack on this system>

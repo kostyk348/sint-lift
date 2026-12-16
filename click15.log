@@ -1,0 +1,15 @@
+[click] dialog=0x6c08dc kids=22 posting BM_CLICK to 8323854
+steps=471854 calls=22897 res=19196
+dialog WM_COMMAND total: 5
+dlg_log tail: [('sub_14001BCB0', '0x318', 18446744073608958588, 0), ('sub_14001BCB0', '0x135', 18446744073608958588, 0), ('sub_14001BCB0', '0x4e', 100, 0), ('sub_14001BCB0', '0x4e', 100, 0), ('sub_14001BCB0', '0x137', 1526796345, 0), ('sub_14001BCB0', '0x137', 1526796345, 0)]
+disp_hist: [('0x113', 3), ('0x5', 1), ('0x5', 1), ('0x5', 1), ('0x218', 1), ('0x218', 1), ('0x218', 1), ('0x218', 1), ('0x113', 1)]
+notes tail: ['wndproc msg=0x14 -> 0x1', 'wndproc msg=0xf -> 0x1', 'Dispatch msg=0x113 -> 0x0', 'Dispatch msg=0x113 -> 0x4afd', 'Dispatch msg=0x113 -> 0x4afc', 'Dispatch msg=0x113 -> 0x1', 'pump 8.0s elapsed -> WM_QUIT', 'InitOnce begin 0x14004c540 -> pending=0']
+loop apis: {'getmessagew': 30, 'peekmessagew': 0, 'isdialogmessagew': 29, 'translatemessage': 11, 'dispatchmessagew': 11, 'postquitmessage': 0}
+pump_seconds: 8 getmessagew: 30
+gm_hist: []
+disp_hist: [('0x0', '0x113', 3), ('0x10c067e', '0x5', 1), ('0x880502', '0x5', 1), ('0x28014e', '0x5', 1), ('0x28014e', '0x218', 1), ('0x880502', '0x218', 1), ('0x10c067e', '0x218', 1), ('0x54011e', '0x218', 1), ('0x2e0882', '0x113', 1)]
+   wp=0x10069 -> 0x1
+   wp=0x4000068 -> 0x0
+   wp=0x30069 -> 0x1
+   wp=0x67 -> 0x0
+   wp=0x4000068 -> 0x0

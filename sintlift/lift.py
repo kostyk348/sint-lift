@@ -717,11 +717,19 @@ def _slice_function(insns, addrs, start, known_starts, limit=800):
     if lo >= len(insns) or insns[lo].addr != start:
         return []
     out = []
-    for ins in insns[lo:lo + limit]:
+    pending_max = start          # farthest forward branch target seen so far
+    i = lo
+    while i < len(insns) and i - lo < limit:
+        ins = insns[i]
         if out and ins.addr in known_starts:
             break
         out.append(ins)
-        if insn_kind(ins) == "ret":
+        tgt = getattr(ins, "target", None)
+        if tgt and tgt > start:
+            pending_max = max(pending_max, tgt)
+        i += 1
+        # a ret ends the function only when no forward branch jumps past it
+        if insn_kind(ins) == "ret" and ins.addr >= pending_max:
             break
     return out
 

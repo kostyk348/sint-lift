@@ -1,0 +1,18 @@
+[click] dialog=0xe90826 select=0x145074e
+steps=472029 calls=22879 res=19194
+WM_COMMAND: [('0x10069', 1), ('0x4000068', 0), ('0x30069', 1), ('0xa0069', 1), ('0x40069', 1), ('0x67', 0), ('0x4000068', 0)]
+  CharGridWClass 'Character Grid'
+  Static         'Ch&aracters to copy :'
+  Button         '&Select'
+  Button         '&Copy'
+  Button         'Ad&vanced view'
+  Static         'Charac&ter set :'
+  Static         'Go to &Unicode :'
+  Static         '&Group by :'
+  ComboBox       'All'
+  Static         'S&earch for :'
+  Button         'Sea&rch'
+  Static         'Selected Character :'
+  Static         'No Character Available'
+  Static         '&Font :'
+  Button         '&Help'

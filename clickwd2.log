@@ -1,0 +1,18 @@
+[click] dialog=0x6b0018 kids=22 posting BM_CLICK to 4981022
+Timeout (0:01:30)!
+Thread 0x00004318 [Thread-4 (_watch)] (most recent call first):
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 592 in _watch
+  File "C:\Users\Lab\AppData\Local\hermes\tools\python-3.14.9+20261021-win32-x64\Lib\threading.py", line 1024 in run
+  File "C:\Users\Lab\AppData\Local\hermes\tools\python-3.14.9+20261021-win32-x64\Lib\threading.py", line 1082 in _bootstrap_inner
+  File "C:\Users\Lab\AppData\Local\hermes\tools\python-3.14.9+20261021-win32-x64\Lib\threading.py", line 1044 in _bootstrap
+
+Thread 0x000048f4 (most recent call first):
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 601 in _handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\win32real.py", line 456 in handle
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\hostimports.py", line 92 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 446 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 613 in exec_op
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 491 in _run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\vm.py", line 464 in call
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\sintlift\framework.py", line 226 in run
+  File "C:\Users\Lab\AppData\Local\hermes\profiles\specessa\workspace\sint-lift\probe_click_wd.py", line 49 in <module>
