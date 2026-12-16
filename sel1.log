@@ -1,0 +1,6 @@
+[sel] dialog=0x5f011e combo=0x3302de items=36
+[sel] CB_SETCURSEL -> 0
+[sel] posted WM_COMMAND CBN_SELCHANGE id=0x69
+selected: True steps=531066 calls=27165 res=0
+draw: {'textoutw': 0, 'drawtextw': 0, 'exttextoutw': 0, 'getglyphindicesw': 0, 'movetoex': 64, 'lineto': 64, 'patblt': 28, 'selectobject': 3218, 'createfontindirectw': 1591, 'getfontdata': 1682}
+WM_COMMAND: [('0x10069', 1), ('0x4000068', 0), ('0x30069', 1), ('0x10069', 1), ('0x4000068', 0), ('0x70069', 1)]

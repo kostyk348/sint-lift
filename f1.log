@@ -1,0 +1,2 @@
+enum: {'total': 1782, 'resolved': 1782, 'true': 1782, 'none': 0}
+sample: [('System', 1, 204, 34), ('Terminal', 1, 255, 1), ('Fixedsys', 1, 204, 33), ('Modern', 0, 255, 50), ('Roman', 0, 255, 18), ('Script', 0, 255, 66), ('Courier', 1, 204, 17), ('MS Serif', 1, 204, 18), ('MS Sans Serif', 1, 204, 34), ('Small Fonts', 1, 204, 34), ('Ascon Icons KE Color3', 2, 0, 50), ('Ascon Icons KE Color2', 2, 0, 50)]

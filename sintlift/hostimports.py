@@ -176,16 +176,50 @@ def _strcpy(hi, vm, args):
         i += 1
 
 
+def _hi_sizes(hi):
+    d = getattr(hi, "_alloc_sizes", None)
+    if d is None:
+        d = hi._alloc_sizes = {}
+    return d
+
+
+def _hi_alloc(hi, n):
+    n = max(int(n), 16)
+    p = hi.g_alloc(n)
+    _hi_sizes(hi)[p] = n
+    return p
+
+
+def _hi_realloc(hi, vm, ptr, n):
+    """realloc that really copies: a growing vector must keep its old items."""
+    n = max(int(n), 16)
+    p = hi.g_alloc(n)
+    if ptr:
+        old = _hi_sizes(hi).get(ptr, 0)
+        if old:
+            try:
+                hi.gwrite(vm, p, hi.gread(vm, ptr, min(old, n)))
+            except Exception:
+                pass
+    _hi_sizes(hi)[p] = n
+    return p
+
+
 def _malloc(hi, vm, args):
-    return hi.g_alloc(args[0])
+    return _hi_alloc(hi, args[0])
 
 
 def _calloc(hi, vm, args):
-    n = args[0] * args[1]
-    p = hi.g_alloc(n)
+    n = int(args[0]) * int(args[1])
+    p = _hi_alloc(hi, n)
     if p:
-        hi.gwrite(vm, p, b"\0" * n)
+        hi.gwrite(vm, p, bytes(n))
     return p
+
+
+def _realloc(hi, vm, args):
+    return _hi_realloc(hi, vm, args[0] if args else 0,
+                       args[1] if len(args) > 1 else 16)
 
 
 def _free(hi, vm, args):
@@ -271,6 +305,7 @@ def _virtual_unwind(hi, vm, args):
 
 
 GUEST = {
+    "realloc": _realloc,
     "memcpy": _memcpy, "memmove": _memmove, "memset": _memset,
     "strlen": _strlen, "strcmp": _strcmp, "memcmp": _memcmp, "strcpy": _strcpy,
     "malloc": _malloc, "calloc": _calloc, "free": _free, "abs": _abs,
@@ -374,7 +409,13 @@ def _rtl_unwind(hi, vm, args):
 
 def _crt_malloc(hi, vm, args):
     n = int(args[0]) if args else 16
-    return hi.g_alloc(max(n, 16))
+    return _hi_alloc(hi, n)
+
+
+def _crt_realloc(hi, vm, args):
+    ptr = args[0] if args else 0
+    n = args[1] if len(args) > 1 else 16
+    return _hi_realloc(hi, vm, ptr, n)
 
 
 def _crt_round(hi, vm, args):
@@ -413,7 +454,7 @@ HOST = {
     "_o__wtol": _crt_wtol,
     "_o_malloc": _crt_malloc,
     "_o_calloc": _crt_malloc,
-    "_o_realloc": _crt_malloc,
+    "_o_realloc": _crt_realloc,
     "_o_free": _crt_noop,
     "_o__callnewh": _crt_noop,
     "_o_round": _crt_round,

@@ -1,0 +1,26 @@
+steps=470154 calls=22731 res=19152
+api: sendmessagew=639 sdim=30
+sm_hist: [('0x432', 600), ('0x31', 8), ('0x147', 7), ('0x5', 3), ('0x14b', 3), ('0x30', 3), ('0x143', 2), ('0x151', 2), ('0x14e', 2), ('0x80', 1), ('0xf1', 1), ('0x445', 1), ('0x478', 1), ('0xc5', 1), ('0x111', 1)]
+dialog: 0x1fc00fe
+  id=0x6c  CharGridWClass 'Character Grid'
+  id=0x6b  Static         'Ch&aracters to copy :'
+  id=0x68  RICHEDIT50W    ''
+  id=0x67  Button         '&Select'
+  id=0x66  Button         '&Copy'
+  id=0x77  Button         'Ad&vanced view'
+  id=0x81  Static         'Charac&ter set :'
+  id=0x82  ComboBox       ''  count=0 cur=-1 items=[]
+  id=0x2bc Static         'Go to &Unicode :'
+  id=0x2bd Edit           ''
+  id=0xc9  Static         '&Group by :'
+  id=0xca  ComboBox       'All'  count=1 cur=0 items=['All']
+  id=0x83  Static         'S&earch for :'
+  id=0x84  Edit           ''
+  id=0x85  Button         'Sea&rch'
+  id=0x1f4 Static         'Selected Character :'
+  id=0x1f5 Static         'No Character Available'
+  id=0x8d  Static         '&Font :'
+  id=0x69  ComboBox       ''  count=1 cur=-1 items=['System']
+  id=0x64  Button         '&Help'
+  id=0xcc  ScrollBar      ''
+  id=0x3ea msctls_statusbar32 ''

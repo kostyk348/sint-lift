@@ -367,6 +367,16 @@ class Win32Real:
                 if st is None:
                     st = self.enum_info = {"total": 0, "resolved": 0, "true": 0, "none": 0}
                 st["total"] += 1
+                try:
+                    raw = ctypes.string_at(pelfe, 348)
+                    face = raw[28:28 + 64].decode("utf-16-le", "ignore").split("\x00")[0]
+                    nm = getattr(self, "font_sample", None)
+                    if nm is None:
+                        nm = self.font_sample = []
+                    if len(nm) < 12:
+                        nm.append((face, int(ftype), raw[23], raw[27]))
+                except Exception:
+                    pass
                 if name is None:
                     st["none"] += 1
                     return 0

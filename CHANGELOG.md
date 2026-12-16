@@ -78,3 +78,11 @@
   MapWindowPoints, ReleaseCapture, SystemParametersInfoW, `_o__wtol`.
 - Проверено: `BM_CLICK` по кнопке Select → WM_COMMAND 0x67 в гостевой диалоговой процедуре,
   рост шагов 433k→472k, комбо заполняется, контролы перерисовываются (WM_PAINT→1).
+
+## v2.7.1 — список шрифтов в charmap
+- `hostimports`: `_o_realloc`/`realloc` теперь действительно копируют старые данные
+  (раньше это был `malloc` — растущий вектор терял всё, кроме первого элемента).
+- Font ComboBox заполняется: 36 шрифтов (Arial, Arial Black, Ascon …).
+- `CBN_SELCHANGE` (WM_COMMAND 0x10069) доходит до гостя, сетка перерисовывается
+  (movetoex/lineto/patblt удваиваются), но глифы пока не рисуются: путь отрисовки
+  глифов (`TextOutW`/`CreateDIBitmap`/`BitBlt`) не вызывается.

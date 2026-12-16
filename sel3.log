@@ -1,0 +1,7 @@
+[sel] dialog=0x119067e combo=0x3e02f4 items=36
+[sel] CB_SETCURSEL -> 0
+[sel] posted WM_COMMAND CBN_SELCHANGE id=0x69
+selected: True steps=498888 calls=25792 res=19052
+draw: {'textoutw': 0, 'drawtextw': 0, 'exttextoutw': 0, 'getglyphindicesw': 0, 'movetoex': 192, 'lineto': 192, 'patblt': 40, 'selectobject': 3229, 'createfontindirectw': 1587, 'getfontdata': 1682}
+all APIs: [('createcompatiblebitmap', 3), ('createfontindirectw', 1587), ('createfontw', 3), ('drawfocusrect', 9), ('enumfontfamiliesexw', 1), ('getclientrect', 8), ('getfontdata', 1682), ('getkeyboardlayout', 2), ('getsystemdirectoryw', 1), ('getwindowrect', 10), ('invalidaterect', 4), ('mapdialogrect', 6)]
+WM_COMMAND: [('0x10069', 1), ('0x4000068', 0), ('0x30069', 1), ('0x10069', 1), ('0x4000068', 0), ('0x4000068', 0), ('0x4000068', 0)]
