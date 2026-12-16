@@ -1,21 +1,12 @@
-## v2.5.0 — GDI-слой и контролы диалога charmap
+## v2.6.0 — charmap.exe рисует свой диалог целиком
 
-`charmap.exe` создаёт диалог «Character Map» вместе с контролами из MUI-шаблона 13011:
+Скриншот: `docs/charmap.png` — «Character Map» с заголовком, комбо шрифтов, сеткой 20×9
+(первая ячейка выделена), кнопками Select/Copy/Help и полем «Characters to copy».
 
-```
-CHILD ... Static      'Ch&aracters to copy :'
-CHILD ... RICHEDIT50W ''
-CHILD ... Button      '&Select'
-CHILD ... Button      '&Copy'
-CHILD ... ComboBox    (font list)
-CHILD ... Static      '&Font :'
-...
-```
-
-Добавлено:
-- безопасный `SendMessageW` (строки/списки);
-- GDI: шрифты, перья, кисти, DC/bitmap, цвета, метрики, `FillRect`, `DrawTextW`, `GetGlyphIndicesW`;
-- `EnumFontFamiliesExW` с трамплином в гостевой callback.
-
-Остаётся: кастомный контрол `CharGridWClass` рисует пусто (не хватает `GetObjectW`, `MoveToEx/LineTo`,
-`PatBlt`, `TranslateCharsetInfo`).
+Ключевые фиксы:
+- `import struct` в VM (NameError внутри WM_INITDIALOG);
+- `DispatchMessageW` → настоящий USER32 (DefDlgProc, отрисовка);
+- реальный HINSTANCE хоста в RegisterClass/CreateWindowEx/CreateDialogIndirectParamW
+  (гостевой VA ронял USER32 AV-зондированием «модуля»);
+- защита от гостевых указателей в lParam SendMessageW;
+- обход ре-энтрантного EnableWindow в WM_INITDIALOG.

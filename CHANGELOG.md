@@ -54,3 +54,11 @@
 - Pump-дедлайн стартует с первого `GetMessage`, а не до долгого лифта/инициализации.
 - Диалог `charmap` теперь проходит `WM_INITDIALOG`; остаётся AV внутри USER32 при `EnableWindow`
   в этом пути — окно создаётся, контролы видны, но взаимодействие ещё не работает.
+
+## v2.6.0 — charmap.exe: полноценный отрисованный диалог
+- Ре-энтрантный `EnableWindow` внутри `WM_INITDIALOG` ронял USER32 (AV) — вызов обходится.
+- Диалог рисовается целиком: заголовок, `Font` combo, сетка 20×9 (первая ячейка выделена),
+  `Select`/`Copy`/`Help`, поле «Characters to copy». `WM_INITDIALOG` проходит, `WM_COMMAND` → 1.
+- `docs/charmap.png` — снимок.
+- Осталось: наполнить combo списком шрифтов и сетку глифами
+  (`FindFirstFileW/FindNextFileW`, `GetLocaleInfoW`, `IsValidCodePage`, `lstrlenW`, `lstrcmpW`).

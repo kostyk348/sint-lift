@@ -822,6 +822,8 @@ class Win32Real:
         if fn in ("enablewindow",):
             if args[0] and not user32.IsWindow(args[0]):
                 return 0
+            if getattr(self, "skip_enablewindow", True):
+                return 1
             try:
                 return int(user32.EnableWindow(args[0] or None, int(args[1])))
             except Exception:
