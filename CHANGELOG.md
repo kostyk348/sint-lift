@@ -102,3 +102,14 @@
   `.capsule/functions/fn_<name>.eml` в формате CapsuleCraft (canvas_state.json: заголовок, статы,
   Calls, Called by, Imports).
 - `capsule_list` через MCP CapsuleCraft видит эти капсулы; `project_overview` — модули/подсистемы.
+
+## v2.8.1 — найдена причина пустой сетки charmap
+- Сетка рисуется в `sub_14001890C`; до `b20` (`sub_14001FBB8`→`ExtTextOutW`, рисует глиф,
+  ставит `state[0x4C]=1`) доходит только при `[abs 5369021592] != 0`.
+- `[5369021592]` = результат `sub_14000B85C` — вызывается из диалога (b208) если
+  `sub_14000B664(dlg) > 0` и `sub_1400114C0(...) != 0`.
+- `sub_14000B664`: `GetDlgItem(dlg, 0x82)` → ComboBox «Character set» → `CB_GETCURSEL` → индекс
+  из таблицы кодовых страниц. У нас этот ComboBox **пуст** (count=0) → возврат 0 → вся цепочка
+  пропускается → глифы не рисуются.
+- Корень: после выбора шрифта (CBN_SELCHANGE 0x10069) диалог не заполняет ComboBox 0x82
+  (повторного `EnumFontFamiliesExW` не происходит). Дальше — разбор обработчика CBN_SELCHANGE.
