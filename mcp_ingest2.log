@@ -1,7 +1,0 @@
-init: {"id": 1, "jsonrpc": "2.0", "result": {"capabilities": {"resources": {}, "tools": {}}, "protocolVersion": "2024-11-05", "serverInfo": {"name": "capsulecraft-mcp", "version": "1.5.0"}}}
-ingest: {"id": 2, "jsonrpc": "2.0", "result": {"content": [{"text": "{\n  \"capsules_created\": 128,\n  \"modules_indexed\": 93,\n  \"project_kind\": \"Codebase\",\n  \"project_name\": \"sint-lift\",\n  \"status\": \"success\",\n  \"todos_found\": 0,\n  \"vault_path\": \"C:/Users/Lab/AppData/Local/hermes/profiles/specessa/workspace/sint-lift\\\\.capsule\"\n}", "type": "text"}], "isError": false}}
-overview: {"id": 3, "jsonrpc": "2.0", "result": {"content": [{"text": "No project overview found in this vault. Run 'project_ingest' first.", "type": "text"}], "isError": true}}
-stderr: [capsulecraft-mcp] Starting server on stdio. Active vault: C:/Users/Lab/AppData/Local/hermes/profiles/specessa/cache/scratch/cc_tmp_vault
-[capsulecraft-mcp] Client initialized notification received.
-[capsulecraft-mcp] Stdio stream closed. Shutting down.
-

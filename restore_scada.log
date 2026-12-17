@@ -1,1 +1,0 @@
-restore: {"id": 2, "jsonrpc": "2.0", "result": {"content": [{"text": "{\n  \"capsules_created\": 22,\n  \"modules_indexed\": 21,\n  \"project_kind\": \"Python\",\n  \"project_name\": \"eml-scada\",\n  \"status\": \"success\",\n  \"todos_found\": 0,\n  \"vault_path\": \"C:\\\\Users\\\\Lab\\\\Documents\\\\eml-scada\\\\.capsule\"\n}", "type": "text"}], "isError": false}}
