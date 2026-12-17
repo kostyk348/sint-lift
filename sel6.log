@@ -1,0 +1,8 @@
+[sel] dialog=0x20b00fe combo=0x3b08a4 items=36
+[sel] CB_SETCURSEL -> 0
+[sel] posted WM_COMMAND CBN_SELCHANGE id=0x69
+selected: True steps=489122 calls=25136 res=18933
+draw: {'textoutw': 0, 'drawtextw': 0, 'exttextoutw': 0, 'getglyphindicesw': 0, 'movetoex': 64, 'lineto': 64, 'patblt': 24, 'selectobject': 3209, 'createfontindirectw': 1587, 'getfontdata': 1682}
+fn calls: {'sub_14001890C': 0, 'sub_140018598': 1, 'sub_140016490': 0, 'sub_14001A490': 2, 'sub_14000EEF0': 400, 'sub_14000FC40': 0, 'sub_14001FBB8': 0, 'sub_14001BCB0': 153, 'sub_140013D30': 52, 'sub_14001DA20': 1, 'sub_140016A2C': 4, 'sub_140017078': 2, 'sub_140015550': 3, 'sub_14000FF94': 0, 'sub_140016CB4': 2, 'sub_140015B80': 0, 'sub_14000DA8C': 0, 'sub_140016280': 0, 'sub_140016AB4': 2, 'WndProc': 0}
+all APIs: [('createcompatiblebitmap', 3), ('createfontindirectw', 1587), ('createfontw', 3), ('drawfocusrect', 5), ('enumfontfamiliesexw', 1), ('getclientrect', 8), ('getfontdata', 1682), ('getkeyboardlayout', 2), ('getsystemdirectoryw', 1), ('getwindowrect', 10), ('invalidaterect', 4), ('mapdialogrect', 6)]
+WM_COMMAND: [('0x10069', 1), ('0x4000068', 0), ('0x30069', 1), ('0x10069', 1), ('0x4000068', 0)]

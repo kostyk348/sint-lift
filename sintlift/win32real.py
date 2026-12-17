@@ -236,7 +236,12 @@ class Win32Real:
             except Exception as exc:                     # guest fault
                 self._note("wndproc fault: %s" % str(exc)[:120])
                 return 0
-            self._note("wndproc msg=%#x -> %#x" % (msg, res & 0xFFFFFFFF))
+            wh = getattr(self, "wp_hist", None)
+            if wh is None:
+                wh = self.wp_hist = {}
+            k = (int(guest_addr or 0), int(msg))
+            wh[k] = wh.get(k, 0) + 1
+            self._note("wndproc %#x msg=%#x -> %#x" % (guest_addr, msg, res & 0xFFFFFFFF))
             if msg in (0x000F, 0x0001):
                 self.paints += 1
             if msg == 0x0081:            # WM_NCCREATE must report success

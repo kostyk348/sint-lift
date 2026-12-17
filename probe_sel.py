@@ -44,6 +44,15 @@ def selector():
 t = threading.Thread(target=selector, daemon=True)
 t.start()
 
+from collections import Counter as _C
+import sintlift.vm as _vmm
+_cnt = _C()
+_orig = _vmm.VM.call
+def _call(self, name, args, *a, **k):
+    _cnt[str(name).split("!")[-1]] += 1
+    return _orig(self, name, args, *a, **k)
+_vmm.VM.call = _call
+
 p = Pipeline("C:/Windows/System32/charmap.exe", backend="real", steps=900000)
 p.lift()
 r = p.run(func="sub_14001EC70", pump=6)
@@ -53,9 +62,10 @@ c = w.api_counts
 print("draw:", {k: c.get(k, 0) for k in ("textoutw", "drawtextw", "exttextoutw", "getglyphindicesw",
                                           "movetoex", "lineto", "patblt", "selectobject",
                                           "createfontindirectw", "getfontdata")})
-from collections import Counter
-cnt = Counter(str(c[1]).split("!")[-1] for c in p.vm.calls)
-print("fn calls:", {k: cnt.get(k, 0) for k in ("sub_14001890C", "sub_140018598", "sub_140016490", "sub_14001A490", "sub_14000EEF0", "sub_14000FC40", "sub_14001FBB8", "sub_14001BCB0", "sub_140013D30", "sub_14001DA20", "sub_140016A2C", "sub_140017078", "sub_140015550")})
+cnt = _cnt
+print("fn calls:", {k: cnt.get(k, 0) for k in ("sub_14001890C", "sub_140018598", "sub_140016490", "sub_14001A490", "sub_14000EEF0", "sub_14000FC40", "sub_14001FBB8", "sub_14001BCB0", "sub_140013D30", "sub_14001DA20", "sub_140016A2C", "sub_140017078", "sub_140015550", "sub_14000FF94", "sub_140016CB4", "sub_140015B80", "sub_14000DA8C", "sub_140016280", "sub_140016AB4", "WndProc")})
+print("wndproc hist:", sorted(((hex(k[0]), hex(k[1]), v) for k, v in getattr(w, "wp_hist", {}).items()), key=lambda x: -x[2])[:20])
+print("beginpaint:", w.api_counts.get("beginpaint"), "getdc:", w.api_counts.get("getdc"))
 print("all APIs:", sorted((k, v) for k, v in c.items() if any(x in k for x in ("bit", "dib", "out", "poly", "script", "font", "glyph", "draw", "exttext", "rect", "region", "clip"))))
 cmds = [rec for rec in getattr(w, "dlg_log", []) if rec[1] == 0x111]
 print("WM_COMMAND:", [(hex(rec[2]), rec[3]) for rec in cmds][-12:])
