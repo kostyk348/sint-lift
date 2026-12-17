@@ -95,3 +95,10 @@
   но `TextOutW`/`ExtTextOutW`/`sub_14001FBB8` всё ещё не вызваны (внутри есть второй guard,
   ветки b12/b13: `test esi,esi; le ...`).
 - Диагностика: `wp_hist` (WndProc × msg), счётчик `VM.call`, `probe_force.py`.
+
+## v2.8.0 — карта функций лифтнутого бинаря (IR → CapsuleCraft)
+- `funcmap.py`: из S-expr IR строит карту функций — адрес, ops, блоки, дыры, кто вызывает/кого зовёт, импорты.
+- Пишет `docs/funcmap-charmap.md` (691 функция, 25 750 IR-опов, 287 импортов) и 691 капсулу
+  `.capsule/functions/fn_<name>.eml` в формате CapsuleCraft (canvas_state.json: заголовок, статы,
+  Calls, Called by, Imports).
+- `capsule_list` через MCP CapsuleCraft видит эти капсулы; `project_overview` — модули/подсистемы.
