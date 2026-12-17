@@ -22,3 +22,4 @@ ir/smoke*
 patch_*.py
 tests/_quick.py
 tests/dbg_*.py
+.capsule/
